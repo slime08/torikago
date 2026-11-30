@@ -1,10 +1,13 @@
 <!doctype html>
 <html lang="ja">
-<head>
-<base href="/crack-arena/">
+<head><base href="/crack-arena/">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>CRACK ARENA</title>
+<script>
+// The site host may canonicalize /crack-arena/ to /crack-arena.
+if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-arena')){const base=document.createElement('base');base.href=location.pathname+'/';document.head.appendChild(base);}
+</script>
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#10171f;color:#eee;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}canvas{display:block;outline:none;touch-action:none}#full{position:fixed;z-index:5;left:max(8px,env(safe-area-inset-left));top:43%;padding:8px 12px;border:1px solid #aab5c0;border-radius:5px;background:#172736d9;color:white;font-size:13px}#start,#rotate{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#111a24;color:#eee;text-align:center;z-index:10;padding:24px}#rotate{z-index:20;display:none;pointer-events:none}#start button{padding:14px 28px;background:#386282;color:white;border:1px solid #9ebed3;border-radius:6px;font-size:20px}#message{max-width:36em;white-space:pre-wrap}#notice{position:fixed;z-index:6;bottom:48px;right:12px;max-width:270px;font-size:13px;background:#172736e8;padding:8px;display:none}body.mobile.portrait #rotate{display:grid;pointer-events:auto}body.mobile.portrait #full{z-index:21}
@@ -47,7 +50,7 @@ canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 let noticeTimer, lockActive=false, fullscreenBusy=false, starting=false, lockEpoch=0;
 const fullButton=document.getElementById('full'), lockStatus=document.getElementById('lockStatus');
 // Only game keys; Escape and unrelated browser shortcuts remain available.
-const gameKeys=['KeyW','KeyA','KeyS','KeyD','KeyR','KeyE','KeyC','Digit1','Digit2','Space','ControlLeft','ControlRight'];
+const gameKeys=['KeyW','KeyA','KeyS','KeyD','KeyR','KeyE','KeyC','Digit1','Digit2','Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight'];
 function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
 function notice(text){const n=document.getElementById('notice');n.textContent=text;n.style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.style.display='none'},4500);}
 function setLockStatus(text){if(!touchDevice)lockStatus.textContent=text;}
@@ -101,7 +104,7 @@ fullButton.addEventListener('click',async()=>{
  catch(error){notice('全画面解除に失敗しました。Escを押してください。');console.warn(error);}
  finally{fullscreenChanged();if(started)canvas.focus({preventScroll:true});}
 });
-const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10601728,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10883960,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;config.canvasResizePolicy=0;config.focusCanvas=true;
 const engine=new Engine(config);
 fit();
