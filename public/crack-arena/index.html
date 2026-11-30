@@ -11,13 +11,13 @@ if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-are
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#10171f;color:#eee;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}canvas{display:block;outline:none;touch-action:none}#full{position:fixed;z-index:5;left:max(8px,env(safe-area-inset-left));top:43%;padding:8px 12px;border:1px solid #aab5c0;border-radius:5px;background:#172736d9;color:white;font-size:13px}#start,#rotate{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#111a24;color:#eee;text-align:center;z-index:10;padding:24px}#rotate{z-index:20;display:none;pointer-events:none}#start button{padding:14px 28px;background:#386282;color:white;border:1px solid #9ebed3;border-radius:6px;font-size:20px}#message{max-width:36em;white-space:pre-wrap}#notice{position:fixed;z-index:6;bottom:48px;right:12px;max-width:270px;font-size:13px;background:#172736e8;padding:8px;display:none}body.mobile.portrait #rotate{display:grid;pointer-events:auto}body.mobile.portrait #full{z-index:21}
-#lockStatus{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));top:calc(43% + 42px);max-width:180px;padding:4px 7px;border-radius:4px;background:#172736d9;color:#e8eef3;font-size:12px;pointer-events:none}body.mobile #lockStatus{display:none}#start button:disabled,#full:disabled{opacity:.6}#startHint{max-width:32em;font-size:14px;color:#c4d4df;margin:0}
+#lockStatus{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));top:calc(43% + 42px);max-width:180px;padding:4px 7px;border-radius:4px;background:#172736d9;color:#e8eef3;font-size:12px;pointer-events:none}body.mobile #lockStatus{display:none}body.mobile #full{left:auto;right:max(5px,env(safe-area-inset-right));top:max(4px,env(safe-area-inset-top));min-width:44px;min-height:40px;padding:6px;font-size:12px}#full[hidden],#beginFull[hidden]{display:none!important}#start button:disabled,#full:disabled{opacity:.6}#startHint{max-width:32em;font-size:14px;color:#c4d4df;margin:0}
 </style>
 </head>
 <body>
 <div id="frame"><canvas id="canvas" tabindex="0">WebGL 2 対応ブラウザが必要です。</canvas></div>
-<button id="full" type="button">全画面</button><div id="notice" role="status"></div><div id="lockStatus" role="status" aria-live="polite">Ctrl操作：全画面推奨</div>
-<div id="start"><h1>CRACK ARENA</h1><p id="message">準備ができたら開始してください。</p><button id="beginFull" type="button">全画面でゲーム開始（Ctrl対応）</button><button id="begin" type="button">通常画面で開始</button><p id="startHint">PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。</p></div>
+<button id="full" type="button" hidden>全画面</button><div id="notice" role="status"></div><div id="lockStatus" role="status" aria-live="polite">Ctrl操作：全画面推奨</div>
+<div id="start"><h1>CRACK ARENA</h1><p id="message">準備ができたら開始してください。</p><button id="beginFull" type="button" hidden>全画面でゲーム開始（Ctrl対応）</button><button id="begin" type="button">通常画面で開始</button><p id="startHint">PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。</p></div>
 <div id="rotate"><h2>スマホを横向きにしてください</h2><p>横画面でプレイ・観戦できます。</p></div>
 <script src="index.js"></script>
 <script>
@@ -26,18 +26,19 @@ const canvas=document.getElementById('canvas'), frame=document.getElementById('f
 const touchDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1 && matchMedia('(pointer:coarse)').matches);
 window.crackMobile=touchDevice;
 document.body.classList.toggle('mobile',touchDevice);
-if(touchDevice){document.getElementById('beginFull').hidden=true;document.getElementById('begin').textContent='ゲーム開始';document.getElementById('startHint').textContent='横画面でプレイできます。全画面ボタンは開始後に使用できます。';}
+if(touchDevice){document.getElementById('begin').textContent='ゲーム開始';}
 let renderWidth=960,renderHeight=540,started=false;
 function fit(){
  const style=getComputedStyle(frame);
  const w=frame.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
  const h=frame.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
  const ratio=Math.min(w/1280,h/720);
- const cssW=Math.max(1,Math.floor(1280*ratio)),cssH=Math.max(1,Math.floor(720*ratio));
+ const cssW=Math.max(1,Math.floor(touchDevice?w:1280*ratio)),cssH=Math.max(1,Math.floor(touchDevice?h:720*ratio));
  canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
  // Fixed lower-resolution mobile framebuffer; desktop uses a capped device-pixel size.
- const bw=touchDevice?renderWidth:Math.max(1,Math.min(1920,Math.round(cssW*devicePixelRatio)));
- const bh=touchDevice?renderHeight:Math.max(1,Math.round(bw*9/16));
+ const mobileRatio=cssW/cssH;
+ const bw=touchDevice?Math.max(1,Math.round(Math.min(renderWidth,renderHeight*mobileRatio))):Math.max(1,Math.min(1920,Math.round(cssW*devicePixelRatio)));
+ const bh=touchDevice?Math.max(1,Math.round(bw/mobileRatio)):Math.max(1,Math.round(bw*9/16));
  if(canvas.width!==bw)canvas.width=bw;
  if(canvas.height!==bh)canvas.height=bh;
  document.body.classList.toggle('portrait',touchDevice&&innerHeight>innerWidth);
@@ -47,21 +48,40 @@ addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventL
 addEventListener('orientationchange',fit);
 for(const name of ['gesturestart','gesturechange','gestureend','contextmenu','dblclick'])document.addEventListener(name,e=>e.preventDefault(),{passive:false});
 canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-let noticeTimer, lockActive=false, fullscreenBusy=false, starting=false, lockEpoch=0;
+let noticeTimer, lockActive=false, fullscreenBusy=false, fullscreenRejected=false, starting=false, lockEpoch=0;
 const fullButton=document.getElementById('full'), lockStatus=document.getElementById('lockStatus');
 // Only game keys; Escape and unrelated browser shortcuts remain available.
 const gameKeys=['KeyW','KeyA','KeyS','KeyD','KeyR','KeyE','KeyC','Digit1','Digit2','Space','ControlLeft','ControlRight','ShiftLeft','ShiftRight'];
 function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function canEnterFullscreen(){
+ if(fullscreenRejected)return false;
+ const root=document.documentElement;
+ return (typeof root.requestFullscreen==='function'&&document.fullscreenEnabled!==false)||
+        (typeof root.webkitRequestFullscreen==='function'&&document.webkitFullscreenEnabled!==false&&document.fullscreenEnabled!==false);
+}
+function syncFullscreenUI(){
+ const available=canEnterFullscreen();
+ fullButton.hidden=!(available||isFullscreen());
+ document.getElementById('beginFull').hidden=touchDevice||!available;
+ document.getElementById('startHint').textContent=touchDevice?
+  (available?'横画面でプレイできます。全画面ボタンは開始後に使用できます。':'横画面でプレイできます。'):
+  (available?'PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。':'このブラウザでは全画面非対応です。Cキーでしゃがんでください。');
+}
+
 function notice(text){const n=document.getElementById('notice');n.textContent=text;n.style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.style.display='none'},4500);}
 function setLockStatus(text){if(!touchDevice)lockStatus.textContent=text;}
 function releaseKeys(){lockEpoch++;lockActive=false;if(!touchDevice){try{navigator.keyboard?.unlock?.();}catch(_){}} }
 function fullscreenChanged(){
  fullButton.textContent=isFullscreen()?'全画面解除':'全画面';
+ syncFullscreenUI();
  if(!isFullscreen()){releaseKeys();setLockStatus('Ctrl未保護：C推奨');}
  fit();
 }
 document.addEventListener('fullscreenchange',fullscreenChanged);
 document.addEventListener('webkitfullscreenchange',fullscreenChanged);
+function fullscreenError(){if(!isFullscreen()){fullscreenRejected=true;syncFullscreenUI();}}
+document.addEventListener('fullscreenerror',fullscreenError);
+document.addEventListener('webkitfullscreenerror',fullscreenError);
 addEventListener('pagehide',releaseKeys);
 async function lockGameKeys(){
  if(touchDevice)return;
@@ -82,17 +102,18 @@ async function lockGameKeys(){
  }
 }
 async function enterFullscreen(){
- if(fullscreenBusy)return;
+ if(fullscreenBusy||(!isFullscreen()&&!canEnterFullscreen())){syncFullscreenUI();return;}
  fullscreenBusy=true;fullButton.disabled=true;
  try{
   if(!isFullscreen()){
-   const request=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;
-   if(!request){setLockStatus('Ctrl未保護：C推奨');notice('このブラウザでは完全な全画面にできません。');return;}
+   const root=document.documentElement;
+   const request=typeof root.requestFullscreen==='function'&&document.fullscreenEnabled!==false?root.requestFullscreen:root.webkitRequestFullscreen;
+   if(!request){fullscreenRejected=true;return;}
    await request.call(document.documentElement);
   }
   if(touchDevice){if(screen.orientation&&screen.orientation.lock){try{await screen.orientation.lock('landscape')}catch(_){}}}
   else if(!lockActive)await lockGameKeys();
- }catch(error){setLockStatus('Ctrl未保護：C推奨');notice('全画面にできませんでした。PCではCキーを使用してください。');console.warn('CRACK ARENA fullscreen:',error);}
+ }catch(error){fullscreenRejected=true;setLockStatus('Ctrl未保護：C推奨');if(!touchDevice)notice('全画面にできませんでした。Cキーを使用してください。');console.warn('CRACK ARENA fullscreen:',error);}
  finally{fullscreenBusy=false;fullButton.disabled=false;if(started)canvas.focus({preventScroll:true});fullscreenChanged();}
 }
 fullButton.addEventListener('click',async()=>{
@@ -104,9 +125,10 @@ fullButton.addEventListener('click',async()=>{
  catch(error){notice('全画面解除に失敗しました。Escを押してください。');console.warn(error);}
  finally{fullscreenChanged();if(started)canvas.focus({preventScroll:true});}
 });
-const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10883960,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10892904,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;config.canvasResizePolicy=0;config.focusCanvas=true;
 const engine=new Engine(config);
+syncFullscreenUI();
 fit();
 const begin=document.getElementById('begin'),beginFull=document.getElementById('beginFull');
 async function startGame(useFullscreen){
