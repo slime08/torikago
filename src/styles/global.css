@@ -248,7 +248,7 @@ main {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: var(--spacing-md);
 }
 
@@ -367,7 +367,7 @@ main {
 }
 
 /* レスポンシブ */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .nav {
     position: fixed;
     top: var(--header-height);
@@ -413,3 +413,12 @@ main {
     padding: var(--spacing-md) var(--spacing-sm);
   }
 }
+
+/* Stage 2: keyboard and narrow viewports */
+.header { z-index: 200; }
+:focus-visible { outline: 3px solid var(--color-primary-light); outline-offset: 3px; }
+html { scroll-padding-top: calc(var(--header-height) + 12px); }
+.card, .featured-card, .nav-link { overflow-wrap: anywhere; min-width: 0; }
+.mobile-menu-btn { min-width: 44px; min-height: 44px; }
+@media (max-width: 900px) { .nav { max-height: calc(100dvh - var(--header-height)); overflow-y: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

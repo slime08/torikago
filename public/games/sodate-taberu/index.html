@@ -1,9 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>そだてて、たべる。</title>
+<link rel="canonical" href="https://torikago.net/games/sodate-taberu/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="そだてて、たべる。">
+<meta property="og:description" content="ヒヨコを育てて、立派な鶏になったら料理して食べる育成シミュレーション。育て方によって最後の料理が変わる（唐揚げ／焼き鳥／親子丼／ローストチキン／出汁スープ）。1周5〜10分のお手軽プレイで、料理図鑑のコンプリートを目指そう。">
+<meta property="og:url" content="https://torikago.net/games/sodate-taberu/">
+<meta property="og:image" content="https://torikago.net/images/works/sodate-taberu.webp">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="トリカゴ">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "そだてて、たべる。", "description": "ヒヨコを育てて、立派な鶏になったら料理して食べる育成シミュレーション。育て方によって最後の料理が変わる（唐揚げ／焼き鳥／親子丼／ローストチキン／出汁スープ）。1周5〜10分のお手軽プレイで、料理図鑑のコンプリートを目指そう。", "url": "https://torikago.net/games/sodate-taberu/", "image": "https://torikago.net/images/works/sodate-taberu.webp", "genre": "育成シミュレーション", "inLanguage": "ja", "gamePlatform": "Web browser"}</script>
+
+<meta name="description" content="ヒヨコを育てて、立派な鶏になったら料理して食べる育成シミュレーション。育て方によって最後の料理が変わる（唐揚げ／焼き鳥／親子丼／ローストチキン／出汁スープ）。1周5〜10分のお手軽プレイで、料理図鑑のコンプリートを目指そう。">
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -89,12 +101,16 @@ body {
 	text-align: center;
 	z-index: 1;
 }
-		</style>
+		/* ゲームの描画サイズや起動処理を変えない独立した紹介パネル */
+.site-game-info{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2;max-width:min(340px,calc(100vw - 16px));max-height:85vh;overflow:auto;touch-action:pan-y;background:#202820f2;color:#fff;border:1px solid #a3b4a0;border-radius:8px;font:14px/1.6 system-ui,sans-serif;box-sizing:border-box}
+body:has(.site-game-info[open]){touch-action:pan-y}.site-game-info summary{cursor:pointer;padding:8px 12px}.site-game-info div{padding:0 12px 12px}.site-game-info a{color:#d0efc1}
+</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
 	</head>
 	<body>
+        <details class="site-game-info"><summary>ゲーム紹介・遊び方</summary><div><h2>そだてて、たべる。</h2><p>ヒヨコを育てて、立派な鶏になったら料理して食べる育成シミュレーション。育て方によって最後の料理が変わる（唐揚げ／焼き鳥／親子丼／ローストチキン／出汁スープ）。1周5〜10分のお手軽プレイで、料理図鑑のコンプリートを目指そう。</p><p>エサをあげる・運動させるなどの行動を選んで日を進め、成長したら料理します。</p><a href="/works/#browser-games">ゲーム一覧へ戻る</a></div></details>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
 		</canvas>

@@ -1,15 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { featuredWorks, releaseNews } from '../data/works';
 ---
 
 <Layout
   title="Home"
-  description="トリカゴ公式サイト。みどぺんと一緒に、作る・試す・公開する。YouTubeやXで活動中。"
+  description="深緑ペンギン「みどぺん」と一緒に、作る・試す・公開する。ブラウザゲームと開発ツールの公式サイト。"
+  ogImage="/midopen-front.png"
 >
   <div class="page-container" id="pageContainer">
     <!-- 歩くみどぺん（共通） -->
     <div class="walking-midopen" id="walkingMidopen">
-      <video muted playsinline id="walkVideo">
+      <video muted playsinline preload="none" id="walkVideo" aria-hidden="true">
         <source src="/midopen-walk.webm" type="video/webm" />
       </video>
     </div>
@@ -19,12 +21,13 @@ import Layout from '../layouts/Layout.astro';
       <div class="page-content">
         <div class="hero">
           <div class="hero-image">
-            <img src="/midopen-front.png" alt="みどぺん" />
+            <img src="/midopen-front.png" alt="みどぺん" fetchpriority="high" decoding="async" />
           </div>
           <h1 class="hero-title">トリカゴ公式サイト</h1>
           <p class="hero-description">
             みどぺんと一緒に、作る・試す・公開する。
           </p>
+          <a href="/works/#browser-games" class="btn">ゲームで遊ぶ</a>
         </div>
       </div>
       <div class="scroll-hint">↓ スクロールで次へ</div>
@@ -35,32 +38,16 @@ import Layout from '../layouts/Layout.astro';
       <div class="page-content">
         <h2 class="section-title">Works</h2>
         <div class="works-grid">
-          <a href="https://postnavi-clean.vercel.app/" class="work-card" target="_blank" rel="noopener noreferrer">
-            <div class="work-header">
-              <h3 class="work-title">PostNavi</h3>
-              <span class="work-badge">React Native</span>
-            </div>
-            <p class="work-description">
-              ポスティング業務向けの記録・ルート追跡アプリ。地図上で現在地を確認しながら配布数を記録。
-            </p>
-            <div class="work-tech">
-              <span>Supabase</span>
-              <span>Mapbox</span>
-            </div>
-          </a>
-          <a href="https://github.com/slime08/OCR_Whisper_LMStudio" class="work-card" target="_blank" rel="noopener noreferrer">
-            <div class="work-header">
-              <h3 class="work-title">OCR_Whisper_LMStudio</h3>
-              <span class="work-badge">Python</span>
-            </div>
-            <p class="work-description">
-              OCR・音声認識・LLMを組み合わせたツール。画像からテキスト抽出、音声文字起こし、LLM応答を統合。
-            </p>
-            <div class="work-tech">
-              <span>Whisper</span>
-              <span>LMStudio</span>
-            </div>
-          </a>
+          {featuredWorks.map(w => (
+            <a href={w.url} class="work-card">
+              <div class="work-header"><h3 class="work-title">{w.title}</h3><span class="work-badge">{w.tags[0] ?? ''}</span></div>
+              {w.thumbnail && <img class="work-cover" src={w.thumbnail} alt={`${w.title} の紹介画像`} loading="lazy" decoding="async" width="640" height="360" />}
+              {w.genre && <p class="work-meta">{w.genre} · {w.devices}</p>}
+              <p class="work-description">{w.description}</p>
+              <div class="work-tech">{w.tags.map(t => <span>{t}</span>)}</div>
+              <span class="work-play">{w.category === "game" && w.status === "released" ? "ゲームで遊ぶ" : "詳細を見る"} →</span>
+            </a>
+          ))}
         </div>
         <a href="/works" class="works-more">すべての制作物を見る →</a>
       </div>
@@ -71,6 +58,10 @@ import Layout from '../layouts/Layout.astro';
       <div class="page-content">
         <h2 class="section-title">新着情報</h2>
         <div class="news-list">
+          {releaseNews.map(w => (
+            <div class="news-item"><span class="news-date">{w.publishedAt!.replace(/-/g, '.')}</span><p class="news-text">「<a href={w.url}>{w.title}</a>」を公開しました</p></div>
+          ))}
+
           <div class="news-item">
             <span class="news-date">2026.01.07</span>
             <p class="news-text">制作物をGitHubで公開しました（<a href="https://github.com/slime08/OCR_Whisper_LMStudio" target="_blank">OCR_Whisper_LMStudio</a>、<a href="https://github.com/slime08/YT-Live-Chat-Overlay" target="_blank">YT-Live-Chat-Overlay</a>、<a href="https://github.com/slime08/zundamon-automation" target="_blank">ずんだもん自動化</a>）</p>
@@ -126,11 +117,11 @@ import Layout from '../layouts/Layout.astro';
 
     <!-- ページインジケーター -->
     <div class="page-indicator">
-      <span class="dot is-active" data-goto="0"></span>
-      <span class="dot" data-goto="1"></span>
-      <span class="dot" data-goto="2"></span>
-      <span class="dot" data-goto="3"></span>
-      <span class="dot" data-goto="4"></span>
+      <button type="button" class="dot is-active" data-goto="0" aria-label="ホーム" aria-current="true"></button>
+      <button type="button" class="dot" data-goto="1" aria-label="制作物" aria-current="false"></button>
+      <button type="button" class="dot" data-goto="2" aria-label="新着情報" aria-current="false"></button>
+      <button type="button" class="dot" data-goto="3" aria-label="コンテンツ" aria-current="false"></button>
+      <button type="button" class="dot" data-goto="4" aria-label="リンク" aria-current="false"></button>
     </div>
   </div>
 </Layout>
@@ -142,6 +133,7 @@ import Layout from '../layouts/Layout.astro';
     left: 0;
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     background: var(--color-bg);
   }
@@ -152,11 +144,12 @@ import Layout from '../layouts/Layout.astro';
     left: 0;
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: var(--spacing-lg);
+    padding: calc(var(--header-height) + 12px) 30px 56px;
     background: var(--color-bg);
     clip-path: inset(0 100% 0 0);
     visibility: hidden;
@@ -183,6 +176,10 @@ import Layout from '../layouts/Layout.astro';
     max-width: var(--max-width);
     width: 100%;
     text-align: center;
+    max-height: 100%;
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
   }
 
   /* 歩くみどぺん */
@@ -415,6 +412,7 @@ import Layout from '../layouts/Layout.astro';
   .work-header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--spacing-xs);
     margin-bottom: var(--spacing-xs);
   }
@@ -478,6 +476,27 @@ import Layout from '../layouts/Layout.astro';
       padding: var(--spacing-sm);
     }
   }
+  .dot { border: 0; padding: 0; position: relative; }
+  .dot::after { content: ''; position: absolute; inset: -6px; }
+  .hero-image { max-width: 100%; flex-shrink: 0; }
+  .hero { padding: 1rem 0; }
+  .news-text, .work-description { overflow-wrap: anywhere; }
+  @media (max-width: 768px), (max-height: 540px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .page-container { position: static; height: auto; overflow: visible; }
+    .page-section, .page-section.is-current, .page-section.is-next, .page-section.is-prev {
+      position: static; height: auto; min-height: 0; visibility: visible;
+      clip-path: none !important; padding: 24px 0; display: block;
+    }
+    .page-content { max-height: none; overflow: visible; }
+    .page-indicator, .walking-midopen, .scroll-hint { display: none !important; }
+    .hero-image { width: min(200px, 80vw); height: auto; aspect-ratio: 1; }
+    .hero-title { font-size: clamp(1.4rem, 5vw, 2rem); }
+    .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+    .works-grid { grid-template-columns: 1fr; }
+  }
+  .work-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; margin-bottom: .5rem; }
+  .work-meta { font-size: .8rem; color: var(--color-text-muted); margin: 0 0 .5rem; }
+  .work-play { display: block; background: #24523c; color: white; border-radius: 6px; padding: .5rem .75rem; text-align: center; margin-top: .5rem; }
 </style>
 
 <script is:inline>
@@ -494,13 +513,19 @@ import Layout from '../layouts/Layout.astro';
     var scrollAccumulator = 0;
     var scrollThreshold = 100;
     var animationDuration = 4000;
+    var naturalScroll = window.matchMedia('(max-width: 768px), (max-height: 540px), (pointer: coarse), (prefers-reduced-motion: reduce)');
+    function syncSections() {
+      sections.forEach(function(section, index) { section.inert = !naturalScroll.matches && index !== currentPage; });
+    }
+    syncSections();
+    naturalScroll.addEventListener('change', syncSections);
 
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
     function goToPage(targetPage, direction) {
-      if (isAnimating || targetPage === currentPage || targetPage < 0 || targetPage >= totalPages) {
+      if (naturalScroll.matches || isAnimating || targetPage === currentPage || targetPage < 0 || targetPage >= totalPages) {
         return;
       }
 
@@ -525,7 +550,7 @@ import Layout from '../layouts/Layout.astro';
       walker.classList.add('is-visible');
       walker.style.transform = direction === 'next' ? 'scaleX(1)' : 'scaleX(-1)';
       video.currentTime = 0;
-      video.play();
+      video.play().catch(function() {});
 
       function animate(timestamp) {
         if (!startTime) startTime = timestamp;
@@ -569,11 +594,15 @@ import Layout from '../layouts/Layout.astro';
           targetSection.style.zIndex = '';
 
           walker.classList.remove('is-visible');
+          video.pause();
 
           dots[currentPage].classList.remove('is-active');
           dots[targetPage].classList.add('is-active');
 
+          dots[currentPage].setAttribute('aria-current', 'false');
+          dots[targetPage].setAttribute('aria-current', 'true');
           currentPage = targetPage;
+          syncSections();
           isAnimating = false;
           scrollAccumulator = 0;
         }
@@ -584,8 +613,11 @@ import Layout from '../layouts/Layout.astro';
 
     // ホイールイベント
     container.addEventListener('wheel', function(e) {
+      if (naturalScroll.matches || e.ctrlKey || e.metaKey) return;
+      if (isAnimating) { e.preventDefault(); return; }
+      var content = sections[currentPage].querySelector(".page-content");
+      if (content && ((e.deltaY > 0 && content.scrollTop + content.clientHeight < content.scrollHeight - 1) || (e.deltaY < 0 && content.scrollTop > 1))) { scrollAccumulator = 0; return; }
       e.preventDefault();
-      if (isAnimating) return;
 
       scrollAccumulator += e.deltaY;
 
@@ -598,16 +630,22 @@ import Layout from '../layouts/Layout.astro';
 
     // タッチイベント
     var touchStartY = 0;
+    var touchCanScrollUp = false;
+    var touchCanScrollDown = false;
     container.addEventListener('touchstart', function(e) {
       touchStartY = e.touches[0].clientY;
+      var content = sections[currentPage].querySelector(".page-content");
+      touchCanScrollUp = !!content && content.scrollTop > 1;
+      touchCanScrollDown = !!content && content.scrollTop + content.clientHeight < content.scrollHeight - 1;
     }, { passive: true });
 
     container.addEventListener('touchend', function(e) {
-      if (isAnimating) return;
+      if (naturalScroll.matches || isAnimating) return;
 
       var touchEndY = e.changedTouches[0].clientY;
       var diff = touchStartY - touchEndY;
 
+      if ((diff > 0 && touchCanScrollDown) || (diff < 0 && touchCanScrollUp)) return;
       if (diff > 50) {
         goToPage(currentPage + 1, 'next');
       } else if (diff < -50) {
@@ -626,8 +664,12 @@ import Layout from '../layouts/Layout.astro';
 
     // キーボード操作
     document.addEventListener('keydown', function(e) {
-      if (isAnimating) return;
+      if (naturalScroll.matches || isAnimating || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('a, button, input, textarea, select, [contenteditable]')) return;
 
+      var content = sections[currentPage].querySelector(".page-content");
+      if (content && ((["ArrowDown", "PageDown"].includes(e.key) && content.scrollTop + content.clientHeight < content.scrollHeight - 1) || (["ArrowUp", "PageUp"].includes(e.key) && content.scrollTop > 1))) {
+        e.preventDefault(); content.scrollBy(0, ["ArrowDown", "PageDown"].includes(e.key) ? 120 : -120); return;
+      }
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault();
         goToPage(currentPage + 1, 'next');

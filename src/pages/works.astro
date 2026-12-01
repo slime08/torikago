@@ -1,133 +1,64 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { publicWorks } from '../data/works';
+const gameWorks = publicWorks.filter(w => w.category === 'game');
+const otherSections = [{category: 'webapp', title: 'Webアプリケーション'}, {category: 'tool', title: '開発ツール'}, {category: 'video', title: 'YouTube'}] as const;
 ---
 
 <Layout
   title="Works"
-  description="トリカゴの制作物一覧。Webアプリ、開発ツール、YouTube動画などを紹介します。"
+  description="トリカゴの制作物一覧。ブラウザゲーム、開発ツール、YouTube動画などを紹介します。"
 >
   <div class="page-header">
     <h1 class="page-title">Works</h1>
     <p class="page-description">制作物一覧</p>
   </div>
 
-  <section class="section">
-    <h2 class="section-title">Webアプリケーション</h2>
+  <section class="section" id="browser-games">
+    <h2 class="section-title">ブラウザゲーム</h2>
     <div class="featured-grid">
-      <a href="https://postnavi-clean.vercel.app/" class="featured-card" target="_blank" rel="noopener noreferrer">
-        <div class="featured-header">
-          <h3 class="featured-title">PostNavi</h3>
-          <span class="featured-badge">React Native</span>
-        </div>
-        <p class="featured-description">
-          ポスティング業務向けの記録・ルート追跡アプリ。現在地を地図上で確認しながら配布数やメモを記録できます。
-        </p>
-        <ul class="featured-features">
-          <li>地図上で現在地をリアルタイム追跡</li>
-          <li>ポスティング数・メモを記録</li>
-          <li>Mapbox APIでルートを道路にスナップ</li>
-          <li>履歴をCSV出力</li>
-        </ul>
-        <div class="featured-tech">
-          <span>React Native</span>
-          <span>Supabase</span>
-          <span>Mapbox</span>
-        </div>
-        <span class="card-link">アプリを見る →</span>
-      </a>
-
-      <a href="https://visit-booking-mvp.vercel.app/" class="featured-card" target="_blank" rel="noopener noreferrer">
-        <div class="featured-header">
-          <h3 class="featured-title">訪問予約管理</h3>
-          <span class="featured-badge">Next.js</span>
-        </div>
-        <p class="featured-description">
-          訪問整体や家事代行などの訪問サービス事業者向け予約管理システム。顧客との予約をスムーズに管理できます。
-        </p>
-        <ul class="featured-features">
-          <li>カレンダー表示で予約状況を確認</li>
-          <li>空き枠URLを顧客に共有（ログイン不要）</li>
-          <li>翌日の予約を自動リマインド通知</li>
-          <li>デモアカウントで試用可能</li>
-        </ul>
-        <div class="featured-tech">
-          <span>Next.js</span>
-          <span>Supabase</span>
-          <span>TypeScript</span>
-        </div>
-        <span class="card-link">アプリを見る →</span>
-      </a>
-
-      <a href="/forklift/" class="featured-card">
-        <div class="featured-header">
-          <h3 class="featured-title">フォークリフト倉庫パズル</h3>
-          <span class="featured-badge">ブラウザゲーム</span>
-        </div>
-        <p class="featured-description">
-          フォークリフトで段ボールを運び、倉庫を片付けるパズルゲーム。ドット絵を積み重ねた疑似3D（スプライトスタッキング）で描画しています。
-        </p>
-        <ul class="featured-features">
-          <li>車体＋フォークの2マス操作。1マス通路では旋回できない</li>
-          <li>箱6個を緑のゾーンに並べたらクリア</li>
-          <li>アンドゥ・リセット対応、スマホでも遊べる</li>
-        </ul>
-        <div class="featured-tech">
-          <span>JavaScript</span>
-          <span>Canvas</span>
-          <span>Sprite Stacking</span>
-        </div>
-        <span class="card-link">遊ぶ →</span>
-      </a>
+      {gameWorks.map(w => (
+        <article class="featured-card">
+          {w.thumbnail ? <img class="game-cover" src={w.thumbnail} alt={`${w.title} の紹介画像`} loading="lazy" decoding="async" width="640" height="360" /> : <div class="game-cover game-placeholder" aria-hidden="true"><span>{w.title}</span><small>{w.genre ?? "ブラウザゲーム"}</small></div>}
+          <div class="featured-header"><h3 class="featured-title">{w.title}</h3><span class="featured-badge">{w.status === 'development' ? '開発中' : 'ブラウザゲーム'}</span></div>
+          <p class="game-meta">{w.genre} · {w.devices}</p>
+          <p class="featured-description">{w.description}</p>
+          {w.features?.length ? <ul class="featured-features">{w.features.map(f => <li>{f}</li>)}</ul> : null}
+          <div class="featured-tech">{w.tags.map(t => <span>{t}</span>)}</div>
+          <div class="game-actions">
+            <a class="play-link" href={w.url}>{w.status === "development" ? "詳細を見る" : "ゲームで遊ぶ"} →</a>
+            {w.pvUrl && <a class="extra-link" href={w.pvUrl}>PVを見る</a>}
+            {w.steamUrl && <a class="extra-link" href={w.steamUrl}>Steamで見る</a>}
+          </div>
+        </article>
+      ))}
     </div>
   </section>
 
-  <section class="section">
-    <h2 class="section-title">開発ツール</h2>
-    <div class="card-grid">
-      <a href="https://github.com/slime08/OCR_Whisper_LMStudio" class="card" target="_blank" rel="noopener noreferrer">
-        <h3 class="card-title">OCR_Whisper_LMStudio</h3>
-        <p class="card-description">
-          OCR・音声認識・LLMを組み合わせたツール。画像からテキスト抽出、音声文字起こし、LLM応答を統合。
-        </p>
-        <span class="card-link">GitHub →</span>
-      </a>
-      <a href="https://github.com/slime08/YT-Live-Chat-Overlay" class="card" target="_blank" rel="noopener noreferrer">
-        <h3 class="card-title">YT-Live-Chat-Overlay</h3>
-        <p class="card-description">
-          YouTubeライブ配信のチャットをOBSでオーバーレイ表示するツール。WebSocket経由でリアルタイム配信。
-        </p>
-        <span class="card-link">GitHub →</span>
-      </a>
-      <a href="https://github.com/slime08/zundamon-automation" class="card" target="_blank" rel="noopener noreferrer">
-        <h3 class="card-title">ずんだもん自動化</h3>
-        <p class="card-description">
-          ずんだもんを使った動画自動生成ツール。VOICEVOX音声合成、リップシンク、字幕生成を自動化。
-        </p>
-        <span class="card-link">GitHub →</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="section">
-    <h2 class="section-title">YouTube</h2>
-    <div class="card-grid">
-      <a href="https://www.youtube.com/@%E3%83%88%E3%83%AA%E3%82%AB%E3%82%B4-oAo" class="card" target="_blank" rel="noopener noreferrer">
-        <h3 class="card-title">トリカゴ YouTube チャンネル</h3>
-        <p class="card-description">
-          みどぺんが登場する動画コンテンツを公開しています。
-          チャンネル登録よろしくお願いします。
-        </p>
-        <span class="card-link">チャンネルを見る →</span>
-      </a>
-    </div>
-  </section>
+  {otherSections.map(section => {
+    const items = publicWorks.filter(w => w.category === section.category);
+    return items.length ? (
+      <section class="section">
+        <h2 class="section-title">{section.title}</h2>
+        <div class="card-grid">
+          {items.map(w => (
+            <a href={w.url} class="card" target={w.url.startsWith('https://') ? '_blank' : undefined} rel={w.url.startsWith('https://') ? 'noopener noreferrer' : undefined}>
+              <h3 class="card-title">{w.title}</h3>
+              <p class="card-description">{w.description}</p>
+              <span class="card-link">{section.category === 'video' ? 'チャンネルを見る' : section.category === 'tool' ? 'GitHub' : 'アプリを見る'} →</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ) : null;
+  })}
 </Layout>
 
 <style>
   /* 注目の制作物 */
   .featured-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
     gap: var(--spacing-lg);
   }
 
@@ -151,6 +82,7 @@ import Layout from '../layouts/Layout.astro';
   .featured-header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--spacing-sm);
     margin-bottom: var(--spacing-sm);
   }
@@ -228,4 +160,12 @@ import Layout from '../layouts/Layout.astro';
       padding: var(--spacing-md);
     }
   }
+  .game-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #e8f0eb; border-radius: 8px; margin-bottom: 1rem; }
+  .game-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 1rem; text-align: center; color: #24523c; overflow-wrap: anywhere; }
+  .game-placeholder span { font-size: clamp(1rem, 3vw, 1.4rem); font-weight: 700; }
+  .game-meta { font-size: .82rem; color: var(--color-text-muted); margin: 0 0 .75rem; }
+  .game-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: auto; }
+  .play-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .65rem 1rem; border-radius: 8px; background: #24523c; color: white; font-weight: 600; text-decoration: none; }
+  .play-link:hover { background: #173e2a; color: white; }
+  .extra-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-primary-dark); }
 </style>

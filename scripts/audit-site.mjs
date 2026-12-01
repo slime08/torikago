@@ -1,0 +1,31 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root=path.resolve(process.argv[2] || 'dist');
+const site='https://torikago.net';
+const games=['/forklift/','/pig-sweeper/','/crack-arena/','/games/sodate-taberu/'];
+const study=['/gyosei/','/shiho-shoshi/'];
+const errors=[]; let checks=0;
+function check(ok,msg){checks++;if(!ok)errors.push(msg);}
+function file(p){return fs.existsSync(p)&&fs.statSync(p).isFile();}
+function target(url){const p=path.join(root,decodeURIComponent(url.pathname));return [p,path.join(p,'index.html'),p+'.html'].find(file);}
+function walk(p){return fs.readdirSync(p,{withFileTypes:true}).flatMap(d=>d.isDirectory()?walk(path.join(p,d.name)):[path.join(p,d.name)]);}
+const pages=['/','/about/','/character/','/contact/','/guidelines/','/works/',...games,...study];
+for(const route of pages){const f=target(new URL(route,site));check(!!f,'Missing page: '+route);if(!f)continue;const h=fs.readFileSync(f,'utf8');
+ if(study.includes(route)){check(/<meta\s+name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(h),'Missing noindex '+route);continue;}
+ const clean=h.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'');
+ for(const tag of clean.matchAll(/<(?:a|img|link|source|video)\b[^>]*>/gi)){
+  for(const a of tag[0].matchAll(/\b(?:href|src|poster)=["']([^"']+)["']/gi)){
+   const value=a[1].replace(/&amp;/g,'&');if(value.startsWith('#')||/^(mailto:|tel:|data:|blob:|javascript:)/i.test(value))continue;
+   try{const u=new URL(value,site+route);if(u.origin===site)check(!!target(u),'Broken reference '+route+' -> '+value);}catch{errors.push('Invalid URL '+value);}
+  }
+ }
+ if(games.includes(route)){check(/application\/ld\+json/.test(h),'Missing game JSON-LD '+route);check(/property="og:image"/.test(h),'Missing game OG image '+route);}
+}
+const xml=walk(root).filter(p=>/sitemap.*\.xml$/.test(path.basename(p))).map(p=>fs.readFileSync(p,'utf8')).join('\n');
+for(const r of games)check(xml.includes('<loc>'+site+r+'</loc>'),'Game not in sitemap '+r);
+for(const r of study)check(!xml.includes(site+r)&&!xml.includes('<loc>'+site+r.slice(0,-1)+'</loc>'),'Study page in sitemap '+r);
+const works=fs.readFileSync(path.join(root,'works/index.html'),'utf8');
+for(const name of ['forklift','pig-sweeper','crack-arena','sodate-taberu']){const r='/images/works/'+name+'.webp';check(works.includes(r),'Thumbnail not rendered '+r);check(!!target(new URL(r,site)),'Missing thumbnail '+r);}
+for(const name of ['PostNavi','訪問予約管理'])check(!works.includes(name),'Suspended work visible '+name);
+for(const r of ['/crack-arena/','/games/sodate-taberu/'])for(const n of ['index.js','index.wasm','index.pck'])check(!!target(new URL(r+n,site)),'Missing game asset '+r+n);
+if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}else console.log('PASS: site audit ('+checks+' checks)');
