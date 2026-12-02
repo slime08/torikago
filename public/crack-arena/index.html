@@ -4,18 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>CRACK ARENA</title>
-<link rel="canonical" href="https://torikago.net/crack-arena/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="CRACK ARENA">
-<meta property="og:description" content="三人称視点のバトルロイヤル・シューター。時間とともに崩壊していくステージで、最後の1人を目指す。弾速は遅めに設計されており、偏差打ち（リードショット）の読み合いが勝負を分ける。制限時間5分、対戦相手はNPC 9人。">
-<meta property="og:url" content="https://torikago.net/crack-arena/">
-<meta property="og:image" content="https://torikago.net/images/works/crack-arena.webp">
-<meta property="og:locale" content="ja_JP">
-<meta property="og:site_name" content="トリカゴ">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "CRACK ARENA", "description": "三人称視点のバトルロイヤル・シューター。時間とともに崩壊していくステージで、最後の1人を目指す。弾速は遅めに設計されており、偏差打ち（リードショット）の読み合いが勝負を分ける。制限時間5分、対戦相手はNPC 9人。", "url": "https://torikago.net/crack-arena/", "image": "https://torikago.net/images/works/crack-arena.webp", "genre": "TPS・バトルロイヤル", "inLanguage": "ja", "gamePlatform": "Web browser"}</script>
-
-<meta name="description" content="三人称視点のバトルロイヤル・シューター。時間とともに崩壊していくステージで、最後の1人を目指す。弾速は遅めに設計されており、偏差打ち（リードショット）の読み合いが勝負を分ける。制限時間5分、対戦相手はNPC 9人。">
 <script>
 // The site host may canonicalize /crack-arena/ to /crack-arena.
 if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-arena')){const base=document.createElement('base');base.href=location.pathname+'/';document.head.appendChild(base);}
@@ -24,13 +12,12 @@ if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-are
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#10171f;color:#eee;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}canvas{display:block;outline:none;touch-action:none}#full{position:fixed;z-index:5;left:max(8px,env(safe-area-inset-left));top:43%;padding:8px 12px;border:1px solid #aab5c0;border-radius:5px;background:#172736d9;color:white;font-size:13px}#start,#rotate{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#111a24;color:#eee;text-align:center;z-index:10;padding:24px}#rotate{z-index:20;display:none;pointer-events:none}#start button{padding:14px 28px;background:#386282;color:white;border:1px solid #9ebed3;border-radius:6px;font-size:20px}#message{max-width:36em;white-space:pre-wrap}#notice{position:fixed;z-index:6;bottom:48px;right:12px;max-width:270px;font-size:13px;background:#172736e8;padding:8px;display:none}body.mobile.portrait #rotate{display:grid;pointer-events:auto}body.mobile.portrait #full{z-index:21}
 #lockStatus{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));top:calc(43% + 42px);max-width:180px;padding:4px 7px;border-radius:4px;background:#172736d9;color:#e8eef3;font-size:12px;pointer-events:none}body.mobile #lockStatus{display:none}body.mobile #full{left:auto;right:max(5px,env(safe-area-inset-right));top:max(4px,env(safe-area-inset-top));min-width:44px;min-height:40px;padding:6px;font-size:12px}#full[hidden],#beginFull[hidden]{display:none!important}#start button:disabled,#full:disabled{opacity:.6}#startHint{max-width:32em;font-size:14px;color:#c4d4df;margin:0}
-#start{overflow-y:auto;place-content:safe center;touch-action:pan-y}body:has(#start:not([style*="display: none"])) {touch-action:pan-y}#start .site-game-intro{max-width:36em;text-align:left;line-height:1.6;font-size:14px;margin:0}#start .site-game-intro a{color:#bce2ff}#start h1{margin:0}
 </style>
 </head>
 <body>
 <div id="frame"><canvas id="canvas" tabindex="0">WebGL 2 対応ブラウザが必要です。</canvas></div>
 <button id="full" type="button" hidden>全画面</button><div id="notice" role="status"></div><div id="lockStatus" role="status" aria-live="polite">Ctrl操作：全画面推奨</div>
-<div id="start"><h1>CRACK ARENA</h1><section class="site-game-intro" aria-label="ゲーム紹介"><p>三人称視点のバトルロイヤル・シューター。時間とともに崩壊していくステージで、最後の1人を目指す。弾速は遅めに設計されており、偏差打ち（リードショット）の読み合いが勝負を分ける。制限時間5分、対戦相手はNPC 9人。</p><a href="/works/#browser-games">ゲーム一覧へ戻る</a></section><p id="message">準備ができたら開始してください。</p><button id="beginFull" type="button" hidden>全画面でゲーム開始（Ctrl対応）</button><button id="begin" type="button">通常画面で開始</button><p id="startHint">PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。</p></div>
+<div id="start"><h1>CRACK ARENA</h1><p id="message">準備ができたら開始してください。</p><button id="beginFull" type="button" hidden>全画面でゲーム開始（Ctrl対応）</button><button id="begin" type="button">通常画面で開始</button><p id="startHint">PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。</p></div>
 <div id="rotate"><h2>スマホを横向きにしてください</h2><p>横画面でプレイ・観戦できます。</p></div>
 <script src="index.js"></script>
 <script>
@@ -138,7 +125,7 @@ fullButton.addEventListener('click',async()=>{
  catch(error){notice('全画面解除に失敗しました。Escを押してください。');console.warn(error);}
  finally{fullscreenChanged();if(started)canvas.focus({preventScroll:true});}
 });
-const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":28035548,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26250276,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;config.canvasResizePolicy=0;config.focusCanvas=true;
 const engine=new Engine(config);
 syncFullscreenUI();
