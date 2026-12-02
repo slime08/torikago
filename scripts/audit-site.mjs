@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const root=path.resolve(process.argv[2] || 'dist');
 const site='https://torikago.net';
-const games=['/forklift/','/pig-sweeper/','/crack-arena/','/games/sodate-taberu/'];
+const games=['/forklift/','/pig-sweeper/','/crack-arena/','/games/sodate-taberu/','/games/shopping-district-mystery/'];
 const study=['/gyosei/','/shiho-shoshi/'];
 const errors=[]; let checks=0;
 function check(ok,msg){checks++;if(!ok)errors.push(msg);}
@@ -25,7 +25,12 @@ const xml=walk(root).filter(p=>/sitemap.*\.xml$/.test(path.basename(p))).map(p=>
 for(const r of games)check(xml.includes('<loc>'+site+r+'</loc>'),'Game not in sitemap '+r);
 for(const r of study)check(!xml.includes(site+r)&&!xml.includes('<loc>'+site+r.slice(0,-1)+'</loc>'),'Study page in sitemap '+r);
 const works=fs.readFileSync(path.join(root,'works/index.html'),'utf8');
-for(const name of ['forklift','pig-sweeper','crack-arena','sodate-taberu']){const r='/images/works/'+name+'.webp';check(works.includes(r),'Thumbnail not rendered '+r);check(!!target(new URL(r,site)),'Missing thumbnail '+r);}
+for(const name of ['forklift','pig-sweeper','crack-arena','sodate-taberu','shopping-district-mystery']){const r='/images/works/'+name+'.webp';check(works.includes(r),'Thumbnail not rendered '+r);check(!!target(new URL(r,site)),'Missing thumbnail '+r);}
 for(const name of ['PostNavi','訪問予約管理'])check(!works.includes(name),'Suspended work visible '+name);
-for(const r of ['/crack-arena/','/games/sodate-taberu/'])for(const n of ['index.js','index.wasm','index.pck'])check(!!target(new URL(r+n,site)),'Missing game asset '+r+n);
+for(const r of ['/crack-arena/','/games/sodate-taberu/','/games/shopping-district-mystery/'])for(const n of ['index.js','index.wasm','index.pck'])check(!!target(new URL(r+n,site)),'Missing game asset '+r+n);
+for(const n of ['index.audio.position.worklet.js','index.audio.worklet.js','index.icon.png','index.apple-touch-icon.png','index.png','NotoSansJP-OFL.txt'])check(!!target(new URL('/games/shopping-district-mystery/'+n,site)),'Missing detective asset '+n);
+check(!!target(new URL('/images/works/shopping-district-mystery-2.webp',site)),'Missing detective secondary thumbnail');
+const detectiveHtml=fs.readFileSync(path.join(root,'games/shopping-district-mystery/index.html'),'utf8');
+check(detectiveHtml.includes('href="https://torikago.net/games/shopping-district-mystery/"'),'Missing detective canonical');
+check(detectiveHtml.includes('href="/works/#browser-games"'),'Missing detective back link');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}else console.log('PASS: site audit ('+checks+' checks)');

@@ -103,6 +103,29 @@ export const works: Work[] = [
     "dateProvisional": true
   },
   {
+    "id": "shopping-district-mystery",
+    "thumbnail": "/images/works/shopping-district-mystery.webp",
+    "genre": "推理・探偵事務所経営",
+    "devices": "PC推奨・スマホ未検証",
+    "category": "game",
+    "title": "商店街ミステリー",
+    "url": "/games/shopping-district-mystery/",
+    "description": "依頼人から事件を引き受け、証言と証拠の矛盾から犯人を見つける、自動生成型の推理・探偵事務所経営ゲーム。10件の事件を通じて評判を高めよう。",
+    "tags": [
+      "Godot"
+    ],
+    "features": [
+      "事件を自動生成し、複数の証言・証拠から犯人を推理",
+      "依頼料・調査費・成功報酬と評判を管理",
+      "10事件の経営モードと練習モード"
+    ],
+    "visible": true,
+    "status": "released",
+    "publishedAt": "2026-12-02",
+    "announce": true,
+    "dateProvisional": true
+  },
+  {
     "id": "ocr-whisper",
     "category": "tool",
     "title": "OCR_Whisper_LMStudio",
