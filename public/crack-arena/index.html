@@ -23,18 +23,48 @@ if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-are
 <script>
 'use strict';
 const canvas=document.getElementById('canvas'), frame=document.getElementById('frame');
-const touchDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1 && matchMedia('(pointer:coarse)').matches);
+const params=new URLSearchParams(location.search);
+const lineBrowser=/\bLine\//i.test(navigator.userAgent);
+const touchDevice=params.get('touch')==='1'||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0 && (matchMedia('(any-pointer:coarse)').matches||matchMedia('(pointer:coarse)').matches||/Macintosh/i.test(navigator.userAgent)));
+const debugInput=params.get('touchdebug')==='1';
+const activeTouches=new Set();
+const inputCounts={start:0,move:0,end:0,cancel:0,pointerTouch:0,resizeDeferred:0};
+let deferredFit=false;
+let godotInput=null;
+window.crackGodotInput=debugInput?((start,move,end,recovered,owner)=>{godotInput={start,move,end,recovered,owner};showInput();}):null;
+window.crackInputEpoch=0;
+window.crackInputInfo=()=>({mobile:touchDevice,line:lineBrowser,maxTouchPoints:navigator.maxTouchPoints,active:activeTouches.size,...inputCounts,epoch:window.crackInputEpoch,godot:godotInput});
+const debugPanel=document.createElement('pre');
+if(debugInput){debugPanel.style.cssText='position:fixed;top:2px;left:2px;z-index:30;pointer-events:none;background:#000b;color:white;font:11px monospace;margin:0;white-space:pre-wrap';document.body.append(debugPanel);}
+function showInput(){if(debugInput)debugPanel.textContent=JSON.stringify(window.crackInputInfo());}
+function abortTouches(){activeTouches.clear();window.crackInputEpoch++;deferredFit=false;fit();showInput();}
+canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches)activeTouches.add(t.identifier);inputCounts.start+=e.changedTouches.length;showInput();},{capture:true,passive:true});
+canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches)activeTouches.add(t.identifier);inputCounts.move+=e.changedTouches.length;showInput();},{capture:true,passive:true});
+function endTouches(e){for(const t of e.changedTouches)activeTouches.delete(t.identifier);inputCounts.end+=e.changedTouches.length;if(!activeTouches.size&&deferredFit){deferredFit=false;requestAnimationFrame(fit);}showInput();}
+window.addEventListener('touchend',endTouches,{capture:true,passive:true});
+window.addEventListener('touchcancel',e=>{inputCounts.cancel+=e.changedTouches.length;abortTouches();},{capture:true,passive:true});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){inputCounts.pointerTouch++;showInput();}},{passive:true});
+window.addEventListener('blur',abortTouches);
+window.addEventListener('pagehide',abortTouches);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)abortTouches();});
 window.crackMobile=touchDevice;
 document.body.classList.toggle('mobile',touchDevice);
 if(touchDevice){document.getElementById('begin').textContent='ゲーム開始';}
 let renderWidth=960,renderHeight=540,started=false;
 function fit(){
+ // Browser chrome can resize a WebView while the thumb is down. Keep the
+ // logical framebuffer stable until release; actual orientation changes abort.
+ const portrait=touchDevice&&innerHeight>innerWidth;
+ document.body.classList.toggle('portrait',portrait);
+ if(portrait&&activeTouches.size){activeTouches.clear();window.crackInputEpoch++;deferredFit=false;showInput();}
+ if(touchDevice&&activeTouches.size&&!portrait){deferredFit=true;inputCounts.resizeDeferred++;showInput();return;}
  const style=getComputedStyle(frame);
  const w=frame.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
  const h=frame.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
  const ratio=Math.min(w/1280,h/720);
  const cssW=Math.max(1,Math.floor(touchDevice?w:1280*ratio)),cssH=Math.max(1,Math.floor(touchDevice?h:720*ratio));
  canvas.style.width=cssW+'px';canvas.style.height=cssH+'px';
+ if(touchDevice){canvas.style.position='absolute';canvas.style.left=style.paddingLeft;canvas.style.top=style.paddingTop;}
  // Fixed lower-resolution mobile framebuffer; desktop uses a capped device-pixel size.
  const mobileRatio=cssW/cssH;
  const bw=touchDevice?Math.max(1,Math.round(Math.min(renderWidth,renderHeight*mobileRatio))):Math.max(1,Math.min(1920,Math.round(cssW*devicePixelRatio)));
@@ -45,7 +75,7 @@ function fit(){
 }
 window.crackSetResolution=(w,h)=>{renderWidth=Math.max(320,w|0);renderHeight=Math.max(180,h|0);fit();};
 addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
-addEventListener('orientationchange',fit);
+addEventListener('orientationchange',abortTouches);
 for(const name of ['gesturestart','gesturechange','gestureend','contextmenu','dblclick'])document.addEventListener(name,e=>e.preventDefault(),{passive:false});
 canvas.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 let noticeTimer, lockActive=false, fullscreenBusy=false, fullscreenRejected=false, starting=false, lockEpoch=0;
@@ -64,7 +94,7 @@ function syncFullscreenUI(){
  fullButton.hidden=!(available||isFullscreen());
  document.getElementById('beginFull').hidden=touchDevice||!available;
  document.getElementById('startHint').textContent=touchDevice?
-  (available?'横画面でプレイできます。全画面ボタンは開始後に使用できます。':'横画面でプレイできます。'):
+  ((lineBrowser?'LINE内ブラウザで操作できない場合は、右上のメニューからSafari／Chromeで開いてください。 ':'')+(available?'横画面でプレイできます。全画面ボタンは開始後に使用できます。':'横画面でプレイできます。')):
   (available?'PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。':'このブラウザでは全画面非対応です。Cキーでしゃがんでください。');
 }
 
@@ -125,11 +155,12 @@ fullButton.addEventListener('click',async()=>{
  catch(error){notice('全画面解除に失敗しました。Escを押してください。');console.warn(error);}
  finally{fullscreenChanged();if(started)canvas.focus({preventScroll:true});}
 });
-const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26250276,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26316544,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;config.canvasResizePolicy=0;config.focusCanvas=true;
 const engine=new Engine(config);
 syncFullscreenUI();
 fit();
+showInput();
 const begin=document.getElementById('begin'),beginFull=document.getElementById('beginFull');
 async function startGame(useFullscreen){
  if(starting||started)return;
