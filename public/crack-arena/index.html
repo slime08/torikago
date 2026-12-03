@@ -13,9 +13,6 @@ if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-are
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#10171f;color:#eee;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}#frame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}canvas{display:block;outline:none;touch-action:none}#full{position:fixed;z-index:5;left:max(8px,env(safe-area-inset-left));top:43%;padding:8px 12px;border:1px solid #aab5c0;border-radius:5px;background:#172736d9;color:white;font-size:13px}#start,#rotate{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#111a24;color:#eee;text-align:center;z-index:10;padding:24px}#rotate{z-index:20;display:none;pointer-events:none}#start button{padding:14px 28px;background:#386282;color:white;border:1px solid #9ebed3;border-radius:6px;font-size:20px}#message{max-width:36em;white-space:pre-wrap}#notice{position:fixed;z-index:6;bottom:48px;right:12px;max-width:270px;font-size:13px;background:#172736e8;padding:8px;display:none}body.mobile.portrait #rotate{display:grid;pointer-events:auto}body.mobile.portrait #full{z-index:21}
 #lockStatus{position:fixed;z-index:6;left:max(8px,env(safe-area-inset-left));top:calc(43% + 42px);max-width:180px;padding:4px 7px;border-radius:4px;background:#172736d9;color:#e8eef3;font-size:12px;pointer-events:none}body.mobile #lockStatus{display:none}body.mobile #full{left:auto;right:max(5px,env(safe-area-inset-right));top:max(4px,env(safe-area-inset-top));min-width:44px;min-height:40px;padding:6px;font-size:12px}#full[hidden],#beginFull[hidden]{display:none!important}#start button:disabled,#full:disabled{opacity:.6}#startHint{max-width:32em;font-size:14px;color:#c4d4df;margin:0}
 </style>
-
-<meta property="og:image" content="https://torikago.net/images/works/crack-arena.webp">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"CRACK ARENA","description":"遮蔽物の破壊を取り入れた三人称視点のシューティングゲーム。","url":"https://torikago.net/crack-arena/","image":"https://torikago.net/images/works/crack-arena.webp","inLanguage":"ja","gamePlatform":"Web browser"}</script>
 </head>
 <body>
 <div id="frame"><canvas id="canvas" tabindex="0">WebGL 2 対応ブラウザが必要です。</canvas></div>
@@ -158,7 +155,7 @@ fullButton.addEventListener('click',async()=>{
  catch(error){notice('全画面解除に失敗しました。Escを押してください。');console.warn(error);}
  finally{fullscreenChanged();if(started)canvas.focus({preventScroll:true});}
 });
-const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26318100,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":26659956,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;config.canvasResizePolicy=0;config.focusCanvas=true;
 const engine=new Engine(config);
 syncFullscreenUI();
