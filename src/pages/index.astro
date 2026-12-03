@@ -476,7 +476,19 @@ import { featuredWorks, releaseNews } from '../data/works';
   .hero-image { max-width: 100%; flex-shrink: 0; }
   .hero { padding: 1rem 0; }
   .news-text, .work-description { overflow-wrap: anywhere; }
-  @media (max-width: 768px), (max-height: 540px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  /* HOME_WALK_RESTORE_V1: small/touch screens keep page transitions. */
+  @media (max-width: 768px), (pointer: coarse) {
+    .page-section { padding-left: 16px; padding-right: 30px; padding-bottom: 66px; }
+    .page-content { -webkit-overflow-scrolling: touch; }
+    .page-indicator { right: 6px; gap: 6px; }
+    .dot { width: 24px; height: 24px; background: transparent; display: grid; place-items: center; }
+    .dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); }
+    .dot.is-active { background: transparent; }
+    .dot.is-active::before { background: var(--color-primary); }
+    .dot::after { inset: 0; }
+    .scroll-hint { bottom: 34px; font-size: .75rem; }
+  }
+  @media (max-height: 320px), (prefers-reduced-motion: reduce) {
     .page-container { position: static; height: auto; overflow: visible; }
     .page-section, .page-section.is-current, .page-section.is-next, .page-section.is-prev {
       position: static; height: auto; min-height: 0; visibility: visible;
@@ -513,12 +525,13 @@ import { featuredWorks, releaseNews } from '../data/works';
     var scrollAccumulator = 0;
     var scrollThreshold = 100;
     var animationDuration = 4000;
-    var naturalScroll = window.matchMedia('(max-width: 768px), (max-height: 540px), (pointer: coarse), (prefers-reduced-motion: reduce)');
+    var naturalScroll = window.matchMedia('(max-height: 320px), (prefers-reduced-motion: reduce)');
     function syncSections() {
       sections.forEach(function(section, index) { section.inert = !naturalScroll.matches && index !== currentPage; });
     }
     syncSections();
-    naturalScroll.addEventListener('change', syncSections);
+    if (naturalScroll.addEventListener) naturalScroll.addEventListener('change', syncSections);
+    else if (naturalScroll.addListener) naturalScroll.addListener(syncSections);
 
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -526,6 +539,7 @@ import { featuredWorks, releaseNews } from '../data/works';
 
     function goToPage(targetPage, direction) {
       if (naturalScroll.matches || isAnimating || targetPage === currentPage || targetPage < 0 || targetPage >= totalPages) {
+        scrollAccumulator = 0;
         return;
       }
 
@@ -630,28 +644,39 @@ import { featuredWorks, releaseNews } from '../data/works';
     }, { passive: false });
 
     // タッチイベント
-    var touchStartY = 0;
-    var touchCanScrollUp = false;
-    var touchCanScrollDown = false;
+    // Allow native scrolling within each section; only an outward swipe
+    // starting at its boundary changes pages. Never intercept pinch or horizontal swipes.
+    var touchGesture = null;
     container.addEventListener('touchstart', function(e) {
-      touchStartY = e.touches[0].clientY;
-      var content = sections[currentPage].querySelector(".page-content");
-      touchCanScrollUp = !!content && content.scrollTop > 1;
-      touchCanScrollDown = !!content && content.scrollTop + content.clientHeight < content.scrollHeight - 1;
+      touchGesture = null;
+      if (naturalScroll.matches || isAnimating || e.touches.length !== 1) return;
+      if (e.target.closest('.page-indicator, input, select, textarea, [contenteditable]')) return;
+      var content = sections[currentPage].querySelector('.page-content');
+      touchGesture = { x: e.touches[0].clientX, y: e.touches[0].clientY,
+        up: !!content && content.scrollTop > 1,
+        down: !!content && content.scrollTop + content.clientHeight < content.scrollHeight - 1 };
     }, { passive: true });
 
+    function edgeSwipe(touch) {
+      if (!touchGesture || !touch) return 0;
+      var dx = touchGesture.x - touch.clientX;
+      var dy = touchGesture.y - touch.clientY;
+      if (Math.abs(dy) < Math.abs(dx) * 1.3) return 0;
+      if (dy > 12 && !touchGesture.down && currentPage < totalPages - 1) return dy;
+      if (dy < -12 && !touchGesture.up && currentPage > 0) return dy;
+      return 0;
+    }
+    container.addEventListener('touchmove', function(e) {
+      if (e.touches.length !== 1 || naturalScroll.matches || isAnimating) { touchGesture = null; return; }
+      if (edgeSwipe(e.touches[0]) && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    container.addEventListener('touchcancel', function() { touchGesture = null; }, { passive: true });
     container.addEventListener('touchend', function(e) {
-      if (naturalScroll.matches || isAnimating) return;
-
-      var touchEndY = e.changedTouches[0].clientY;
-      var diff = touchStartY - touchEndY;
-
-      if ((diff > 0 && touchCanScrollDown) || (diff < 0 && touchCanScrollUp)) return;
-      if (diff > 50) {
-        goToPage(currentPage + 1, 'next');
-      } else if (diff < -50) {
-        goToPage(currentPage - 1, 'prev');
-      }
+      var diff = edgeSwipe(e.changedTouches[0]);
+      touchGesture = null;
+      if (naturalScroll.matches || isAnimating || e.touches.length) return;
+      if (diff > 50) goToPage(currentPage + 1, 'next');
+      else if (diff < -50) goToPage(currentPage - 1, 'prev');
     }, { passive: true });
 
     // ドットクリック
