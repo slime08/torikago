@@ -123,10 +123,8 @@ import { featuredWorks, releaseNews } from '../data/works';
       <button type="button" class="dot" data-goto="4" aria-label="リンク" aria-current="false"></button>
     </div>
   </div>
-</Layout>
-
-<style>
-  .page-container {
+<style is:inline id="home-page-css-v3">
+  #pageContainer {
     position: fixed;
     top: 0;
     left: 0;
@@ -137,7 +135,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     background: var(--color-bg);
   }
 
-  .page-section {
+  :where(#pageContainer) .page-section {
     position: absolute;
     top: 0;
     left: 0;
@@ -154,24 +152,24 @@ import { featuredWorks, releaseNews } from '../data/works';
     visibility: hidden;
   }
 
-  .page-section.is-current {
+  :where(#pageContainer) .page-section.is-current {
     clip-path: inset(0 0 0 0);
     visibility: visible;
     z-index: 1;
   }
 
-  .page-section.is-next {
+  :where(#pageContainer) .page-section.is-next {
     visibility: visible;
     z-index: 2;
   }
 
-  .page-section.is-prev {
+  :where(#pageContainer) .page-section.is-prev {
     clip-path: inset(0 0 0 0);
     visibility: visible;
     z-index: 1;
   }
 
-  .page-content {
+  :where(#pageContainer) .page-content {
     max-width: var(--max-width);
     width: 100%;
     text-align: center;
@@ -182,7 +180,7 @@ import { featuredWorks, releaseNews } from '../data/works';
   }
 
   /* 歩くみどぺん */
-  .walking-midopen {
+  :where(#pageContainer) .walking-midopen {
     position: fixed;
     bottom: 50px;
     height: 150px;
@@ -192,11 +190,11 @@ import { featuredWorks, releaseNews } from '../data/works';
     transition: opacity 0.2s;
   }
 
-  .walking-midopen.is-visible {
+  :where(#pageContainer) .walking-midopen.is-visible {
     opacity: 1;
   }
 
-  .walking-midopen .walk-sprite {
+  :where(#pageContainer) .walking-midopen .walk-sprite {
     display: block;
     width: 260px;
     height: 150px;
@@ -204,14 +202,14 @@ import { featuredWorks, releaseNews } from '../data/works';
   }
 
   /* ヒーロー */
-  .hero {
+  :where(#pageContainer) .hero {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--spacing-md);
   }
 
-  .hero-image {
+  :where(#pageContainer) .hero-image {
     width: 280px;
     height: 280px;
     display: flex;
@@ -223,24 +221,24 @@ import { featuredWorks, releaseNews } from '../data/works';
     box-shadow: 0 8px 32px rgba(45, 106, 79, 0.15);
   }
 
-  .hero-image img {
+  :where(#pageContainer) .hero-image img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
   }
 
-  .hero-title {
+  :where(#pageContainer) .hero-title {
     font-size: 2.5rem;
     color: var(--color-primary-dark);
   }
 
-  .hero-description {
+  :where(#pageContainer) .hero-description {
     font-size: 1.25rem;
     color: var(--color-text-muted);
   }
 
   /* スクロールヒント */
-  .scroll-hint {
+  :where(#pageContainer) .scroll-hint {
     position: absolute;
     bottom: 40px;
     left: 50%;
@@ -250,7 +248,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     animation: bounce 2s infinite;
   }
 
-  .scroll-hint-up {
+  :where(#pageContainer) .scroll-hint-up {
     animation: bounceUp 2s infinite;
   }
 
@@ -265,7 +263,7 @@ import { featuredWorks, releaseNews } from '../data/works';
   }
 
   /* ページインジケーター */
-  .page-indicator {
+  :where(#pageContainer) .page-indicator {
     position: fixed;
     right: 20px;
     top: 50%;
@@ -276,7 +274,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     z-index: 150;
   }
 
-  .dot {
+  :where(#pageContainer) .dot {
     width: 12px;
     height: 12px;
     border-radius: 50%;
@@ -285,23 +283,23 @@ import { featuredWorks, releaseNews } from '../data/works';
     transition: background 0.3s, transform 0.3s;
   }
 
-  .dot:hover {
+  :where(#pageContainer) .dot:hover {
     transform: scale(1.2);
   }
 
-  .dot.is-active {
+  :where(#pageContainer) .dot.is-active {
     background: var(--color-primary);
   }
 
   /* カード類 */
-  .card-grid {
+  :where(#pageContainer) .card-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: var(--spacing-md);
     text-align: left;
   }
 
-  .contact-links {
+  :where(#pageContainer) .contact-links {
     display: flex;
     gap: var(--spacing-md);
     justify-content: center;
@@ -309,7 +307,7 @@ import { featuredWorks, releaseNews } from '../data/works';
   }
 
   /* 新着情報 */
-  .news-list {
+  :where(#pageContainer) .news-list {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
@@ -318,7 +316,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     margin: 0 auto;
   }
 
-  .news-item {
+  :where(#pageContainer) .news-item {
     display: flex;
     gap: var(--spacing-sm);
     padding: var(--spacing-sm);
@@ -327,65 +325,65 @@ import { featuredWorks, releaseNews } from '../data/works';
     align-items: baseline;
   }
 
-  .news-date {
+  :where(#pageContainer) .news-date {
     font-size: 0.875rem;
     color: var(--color-primary);
     font-weight: 500;
     white-space: nowrap;
   }
 
-  .news-text {
+  :where(#pageContainer) .news-text {
     font-size: 0.9375rem;
     color: var(--color-text);
     margin: 0;
   }
 
-  .news-text a {
+  :where(#pageContainer) .news-text a {
     color: var(--color-primary);
     text-decoration: underline;
   }
 
   @media (max-width: 768px) {
-    .hero-image {
+    :where(#pageContainer) .hero-image {
       width: 200px;
       height: 200px;
     }
 
-    .hero-title {
+    :where(#pageContainer) .hero-title {
       font-size: 1.75rem;
     }
 
-    .hero-description {
+    :where(#pageContainer) .hero-description {
       font-size: 1rem;
     }
 
-    .walking-midopen {
+    :where(#pageContainer) .walking-midopen {
       height: 100px;
       bottom: 30px;
     }
 
-    .walking-midopen .walk-sprite {
+    :where(#pageContainer) .walking-midopen .walk-sprite {
       width: 173.333px;
       height: 100px;
     }
 
-    .page-indicator {
+    :where(#pageContainer) .page-indicator {
       right: 10px;
     }
 
-    .dot {
+    :where(#pageContainer) .dot {
       width: 10px;
       height: 10px;
     }
 
-    .news-item {
+    :where(#pageContainer) .news-item {
       flex-direction: column;
       gap: var(--spacing-xs);
     }
   }
 
   /* Works セクション */
-  .works-grid {
+  :where(#pageContainer) .works-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: var(--spacing-md);
@@ -394,7 +392,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     margin: 0 auto;
   }
 
-  .work-card {
+  :where(#pageContainer) .work-card {
     background: var(--color-bg-card);
     border-radius: var(--border-radius);
     padding: var(--spacing-md);
@@ -406,12 +404,12 @@ import { featuredWorks, releaseNews } from '../data/works';
     flex-direction: column;
   }
 
-  .work-card:hover {
+  :where(#pageContainer) .work-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   }
 
-  .work-header {
+  :where(#pageContainer) .work-header {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -419,13 +417,13 @@ import { featuredWorks, releaseNews } from '../data/works';
     margin-bottom: var(--spacing-xs);
   }
 
-  .work-title {
+  :where(#pageContainer) .work-title {
     font-size: 1.1rem;
     color: var(--color-primary-dark);
     margin: 0;
   }
 
-  .work-badge {
+  :where(#pageContainer) .work-badge {
     font-size: 0.7rem;
     background: var(--color-accent);
     color: white;
@@ -433,7 +431,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     border-radius: 4px;
   }
 
-  .work-description {
+  :where(#pageContainer) .work-description {
     font-size: 0.875rem;
     color: var(--color-text-muted);
     line-height: 1.5;
@@ -441,13 +439,13 @@ import { featuredWorks, releaseNews } from '../data/works';
     flex-grow: 1;
   }
 
-  .work-tech {
+  :where(#pageContainer) .work-tech {
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
   }
 
-  .work-tech span {
+  :where(#pageContainer) .work-tech span {
     font-size: 0.7rem;
     background: var(--color-bg);
     color: var(--color-text-muted);
@@ -456,7 +454,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     border: 1px solid var(--color-border);
   }
 
-  .works-more {
+  :where(#pageContainer) .works-more {
     display: inline-block;
     margin-top: var(--spacing-md);
     color: var(--color-primary);
@@ -464,73 +462,73 @@ import { featuredWorks, releaseNews } from '../data/works';
     text-decoration: none;
   }
 
-  .works-more:hover {
+  :where(#pageContainer) .works-more:hover {
     text-decoration: underline;
   }
 
   @media (max-width: 768px) {
-    .works-grid {
+    :where(#pageContainer) .works-grid {
       grid-template-columns: 1fr;
       max-width: 400px;
     }
 
-    .work-card {
+    :where(#pageContainer) .work-card {
       padding: var(--spacing-sm);
     }
   }
-  .dot { border: 0; padding: 0; position: relative; }
-  .dot::after { content: ''; position: absolute; inset: -6px; }
-  .hero-image { max-width: 100%; flex-shrink: 0; }
-  .hero { padding: 1rem 0; }
-  .news-text, .work-description { overflow-wrap: anywhere; }
+  :where(#pageContainer) .dot { border: 0; padding: 0; position: relative; }
+  :where(#pageContainer) .dot::after { content: ""; position: absolute; inset: -6px; }
+  :where(#pageContainer) .hero-image { max-width: 100%; flex-shrink: 0; }
+  :where(#pageContainer) .hero { padding: 1rem 0; }
+  :where(#pageContainer) .news-text, :where(#pageContainer) .work-description { overflow-wrap: anywhere; }
   /* HOME_WALK_RESTORE_V1: small/touch screens keep page transitions. */
   @media (max-width: 768px), (pointer: coarse) {
-    .page-section { padding-left: 16px; padding-right: 30px; padding-bottom: 66px; }
-    .page-content { -webkit-overflow-scrolling: touch; }
-    .page-indicator { right: 6px; gap: 6px; }
-    .dot { width: 24px; height: 24px; background: transparent; display: grid; place-items: center; }
-    .dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); }
-    .dot.is-active { background: transparent; }
-    .dot.is-active::before { background: var(--color-primary); }
-    .dot::after { inset: 0; }
-    .scroll-hint { bottom: 34px; font-size: .75rem; }
+    :where(#pageContainer) .page-section { padding-left: 16px; padding-right: 30px; padding-bottom: 66px; }
+    :where(#pageContainer) .page-content { -webkit-overflow-scrolling: touch; }
+    :where(#pageContainer) .page-indicator { right: 6px; gap: 6px; }
+    :where(#pageContainer) .dot { width: 24px; height: 24px; background: transparent; display: grid; place-items: center; }
+    :where(#pageContainer) .dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--color-border); }
+    :where(#pageContainer) .dot.is-active { background: transparent; }
+    :where(#pageContainer) .dot.is-active::before { background: var(--color-primary); }
+    :where(#pageContainer) .dot::after { inset: 0; }
+    :where(#pageContainer) .scroll-hint { bottom: 34px; font-size: .75rem; }
   }
   /* HOME_WALK_PREFS_V2: effective mode set by script, ordinary scroll without JS. */
-  .page-container[data-walk-mode="scroll"] { position: static; height: auto; overflow: visible; }
-  .page-container[data-walk-mode="scroll"] .page-section {
+  #pageContainer[data-walk-mode="scroll"] { position: static; height: auto; overflow: visible; }
+  #pageContainer[data-walk-mode="scroll"] .page-section {
     position: static; height: auto; min-height: 0; visibility: visible;
     clip-path: none !important; padding: 24px 0; display: block;
   }
-  .page-container[data-walk-mode="scroll"] .page-content { max-height: none; overflow: visible; }
-  .page-container[data-walk-mode="scroll"] .page-indicator,
-  .page-container[data-walk-mode="scroll"] .walking-midopen,
-  .page-container[data-walk-mode="scroll"] .scroll-hint { display: none !important; }
-  .page-container[data-walk-mode="scroll"] .hero-image { width: min(200px, 80vw); height: auto; aspect-ratio: 1; }
-  .page-container[data-walk-mode="scroll"] .hero-title { font-size: clamp(1.4rem, 5vw, 2rem); }
-  .page-container[data-walk-mode="scroll"] .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
-  .page-container[data-walk-mode="scroll"] .works-grid { grid-template-columns: 1fr; }
-  .home-walk-setting {
+  #pageContainer[data-walk-mode="scroll"] .page-content { max-height: none; overflow: visible; }
+  #pageContainer[data-walk-mode="scroll"] .page-indicator, #pageContainer[data-walk-mode="scroll"] .walking-midopen, #pageContainer[data-walk-mode="scroll"] .scroll-hint { display: none !important; }
+  #pageContainer[data-walk-mode="scroll"] .hero-image { width: min(200px, 80vw); height: auto; aspect-ratio: 1; }
+  #pageContainer[data-walk-mode="scroll"] .hero-title { font-size: clamp(1.4rem, 5vw, 2rem); }
+  #pageContainer[data-walk-mode="scroll"] .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+  #pageContainer[data-walk-mode="scroll"] .works-grid { grid-template-columns: 1fr; }
+  #homeWalkSetting {
     position: fixed; z-index: 160; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     display: flex; align-items: center; gap: 6px; padding: 5px 8px;
     border: 1px solid var(--color-border, #c4d2c6); border-radius: 12px;
     background: var(--color-bg-card, white); color: var(--color-primary-dark, #24523c);
     font-size: 12px; box-shadow: 0 2px 8px #0001;
   }
-  .home-walk-setting[hidden] { display: none; }
-  .home-walk-setting select { font: inherit; font-size: 16px; min-height: 32px; max-width: 84px; }
+  #homeWalkSetting[hidden] { display: none; }
+  #homeWalkSetting select { font: inherit; font-size: 16px; min-height: 32px; max-width: 84px; }
   #homeWalkStatus { max-width: 105px; font-size: 11px; }
   #homeWalkStatus:empty { display: none; }
-  @media (max-width: 480px) { .home-walk-setting { flex-wrap: wrap; max-width: 48vw; } #homeWalkStatus { max-width: 100%; } }
-  @media (max-height: 320px) { .home-walk-setting { position: static; margin: 8px; width: fit-content; } }
-  .walking-midopen { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
-  @media (max-width: 768px) { .walking-midopen { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); } }
-  .work-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; margin-bottom: .5rem; }
-  .work-meta { font-size: .8rem; color: var(--color-text-muted); margin: 0 0 .5rem; }
-  .work-play { display: block; background: #24523c; color: white; border-radius: 6px; padding: .5rem .75rem; text-align: center; margin-top: .5rem; }
+  @media (max-width: 480px) { #homeWalkSetting { flex-wrap: wrap; max-width: 48vw; } #homeWalkStatus { max-width: 100%; } }
+  @media (max-height: 320px) { #homeWalkSetting { position: static; margin: 8px; width: fit-content; } }
+  :where(#pageContainer) .walking-midopen { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width: 768px) { :where(#pageContainer) .walking-midopen { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); } }
+  :where(#pageContainer) .work-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; margin-bottom: .5rem; }
+  :where(#pageContainer) .work-meta { font-size: .8rem; color: var(--color-text-muted); margin: 0 0 .5rem; }
+  :where(#pageContainer) .work-play { display: block; background: #24523c; color: white; border-radius: 6px; padding: .5rem .75rem; text-align: center; margin-top: .5rem; }
 </style>
 
 <script is:inline>
-  document.addEventListener('DOMContentLoaded', function() {
+  // HOME_WALK_INIT_V4
+  (function() {
+  function initHomeWalk() {
     var container = document.getElementById('pageContainer');
     var sections = document.querySelectorAll('.page-section');
     var dots = document.querySelectorAll('.dot');
@@ -539,6 +537,12 @@ import { featuredWorks, releaseNews } from '../data/works';
     var preference = document.getElementById('homeWalkPreference');
     var settings = document.getElementById('homeWalkSetting');
     var status = document.getElementById('homeWalkStatus');
+    if (!container || !walker || !walkSprite || !preference || !settings || !status || !sections.length || dots.length !== sections.length) {
+      if (settings) settings.dataset.walkInit = 'error';
+      return;
+    }
+    if (settings.dataset.walkInit === 'ready' || settings.dataset.walkInit === 'starting') return;
+    settings.dataset.walkInit = 'starting';
     var key = 'torikago.home.walk.preference.v2';
     try { var saved = localStorage.getItem(key); if (['auto','on','off'].indexOf(saved) !== -1) preference.value = saved; } catch (_) {}
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -643,8 +647,6 @@ import { featuredWorks, releaseNews } from '../data/works';
       if (query.addEventListener) query.addEventListener('change', refreshMode);
       else if (query.addListener) query.addListener(refreshMode);
     });
-    settings.hidden = false;
-    refreshMode();
 
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -820,5 +822,12 @@ import { featuredWorks, releaseNews } from '../data/works';
         goToPage(currentPage - 1, 'prev');
       }
     });
-  });
+    refreshMode();
+    settings.hidden = false;
+    settings.dataset.walkInit = 'ready';
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHomeWalk, { once: true });
+  else initHomeWalk();
+  })();
 </script>
+</Layout>
