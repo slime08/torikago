@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>行政書士 過去問ドリル v2.28 UI修正01</title>
+<title>行政書士 過去問ドリル v2.28 UI修正02</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -191,8 +191,8 @@
       </div>
     </div>
     <div class="bigbtns">
-      <button class="bigbtn cont" id="btn-continue">前回の続き</button>
       <button class="bigbtn rand" id="btn-random">ランダム出題</button>
+      <button class="bigbtn cont" id="btn-continue">前回の続き</button>
     </div>
     <div class="seg modetabs" id="home-modetabs" style="margin-bottom:12px;">
       <button data-hmode="obo" class="active">一問一答</button>
@@ -201,14 +201,6 @@
       <button data-hmode="weak">弱点攻略</button>
     </div>
 
-    <div class="card" id="direct-card">
-      <div style="font-weight:700;">年度・問題番号を指定（一問一答）</div>
-      <div class="optgrid" style="margin:8px 0;"><label>年度<select id="direct-year"></select></label><label>問題番号<select id="direct-number"></select></label></div>
-      <label class="flabel">出題する肢<select id="direct-limb"></select></label>
-      <div class="muted" id="direct-note" aria-live="polite"></div>
-      <button class="primary" id="direct-start" style="margin-top:8px;">指定した問題を解く</button>
-      <div class="muted">非表示の肢も指定可能。通常学習の「前回の続き」は保持されます。</div>
-    </div>
     <!-- 一問一答 / 択一式 パネル -->
     <div id="panel-drill">
       <div class="card">
@@ -226,6 +218,14 @@
         <div class="muted" style="margin-top:10px;">対象：<span id="hm-count">0</span> <span id="hm-unit">件</span>（「非表示」にしたものは除きます。<span id="hm-count-note"></span>）</div>
         <button class="primary" id="btn-start-filtered" style="margin-top:10px;">この条件で出題する</button>
         <div class="muted" style="margin-top:6px;">または下の論点から選んで開始できます。</div>
+      </div>
+      <div class="card" id="direct-card">
+        <div style="font-weight:700;" id="direct-title">年度・問題番号を指定（一問一答）</div>
+        <div class="optgrid" style="margin:8px 0;"><label>年度<select id="direct-year"></select></label><label>問題番号<select id="direct-number"></select></label></div>
+        <label class="flabel" id="direct-limb-label">出題する肢<select id="direct-limb"></select></label>
+        <div class="muted" id="direct-note" aria-live="polite"></div>
+        <button class="primary" id="direct-start" style="margin-top:8px;">指定した問題を解く</button>
+        <div class="muted">非表示の問題・肢も指定可能。通常学習の「前回の続き」は保持されます。</div>
       </div>
       <div id="hm-topics"></div>
     </div>
@@ -887,7 +887,8 @@ function renderHome() {
   document.querySelectorAll("#home-modetabs button").forEach(b => {
     b.classList.toggle("active", b.dataset.hmode === homeMode);
   });
-  $("direct-card").classList.toggle("hidden", homeMode !== "obo");
+  $("direct-card").classList.toggle("hidden", homeMode !== "obo" && homeMode !== "choice");
+  if (homeMode === "obo" || homeMode === "choice") updateDirectLimbs();
   $("panel-drill").classList.toggle("hidden", homeMode !== "obo" && homeMode !== "choice");
   $("panel-past").classList.toggle("hidden", homeMode !== "past");
   $("panel-weak").classList.toggle("hidden", homeMode !== "weak");
@@ -1765,10 +1766,16 @@ function updateDirectNumbers() {
 }
 function directItems() { return ITEMS.filter(i=>i.qid === $("direct-number").value && servableEntry({t:"i",id:i.id})).sort((a,b)=>a.li-b.li); }
 function updateDirectLimbs() {
-  const q = QMAP[$("direct-number").value] || SPMAP[$("direct-number").value], items = directItems(), el = $("direct-limb");
-  setOptions(el,items.length ? [["all","全ての肢"],...items.map(i=>[i.id,"肢"+(i.label||i.li)])] : [],el.value);
-  $("direct-start").disabled = !items.length; el.disabled=!items.length;
-  $("direct-note").textContent = !q ? "問題がありません" : q.kind ? q.kind + "は一問一答未収録です（多肢・記述タブで確認できます）" : !servableEntry({t:"q",id:q.id}) || (!items.length && ITEMS.some(i=>i.qid===q.id)) ? "現行法等により出題対象外" : !items.length ? "この問題は一問一答未収録です（択一式・過去問モードで確認できます）" : q.topic + "／" + items.length + "肢";
+  const q = QMAP[$("direct-number").value] || SPMAP[$("direct-number").value];
+  const choice = homeMode === "choice", items = directItems(), el = $("direct-limb");
+  $("direct-title").textContent = "年度・問題番号を指定（" + (choice ? "択一式" : "一問一答") + "）";
+  $("direct-limb-label").classList.toggle("hidden", choice);
+  const previous = el.value;
+  setOptions(el,items.map(i=>[i.id,"肢"+(i.label||i.li)]),previous);
+  const allowed = !!q && servableEntry({t:"q",id:q.id});
+  $("direct-start").disabled = !(allowed && (choice || items.length));
+  el.disabled = choice || !items.length || !allowed;
+  $("direct-note").textContent = !q ? "問題がありません" : !QMAP[q.id] ? "多肢・記述タブで確認できます（この形式の出題対象外）" : !allowed || (!choice && !items.length && ITEMS.some(i=>i.qid===q.id)) ? "現行法等により出題対象外" : choice ? q.topic + "／問題全体を出題" : !items.length ? "この問題は一問一答未収録です（択一式・過去問モードで確認できます）" : q.topic + "／" + items.length + "肢から1肢を選択";
 }
 function initDirect() {
   setOptions($("direct-year"),yearsList().slice().sort((a,b)=>b-a).map(y=>[y,eraOf(y)+"年度"]));
@@ -1777,7 +1784,10 @@ function initDirect() {
   $("direct-number").addEventListener("change",updateDirectLimbs);
   $("direct-start").addEventListener("click",()=>{
     const val=$("direct-limb").value, q=QMAP[$("direct-number").value];
-    if(q) directSession(directItems().filter(i=>val==="all"||i.id===val).map(i=>({t:"i",id:i.id})),q.era+"年度 第"+q.number+"問");
+    if (!q || $("direct-start").disabled) return;
+    const label=q.era+"年度 第"+q.number+"問";
+    if (homeMode === "choice") directSession([{t:"q",id:q.id}],label);
+    else if (homeMode === "obo") directSession(directItems().filter(i=>i.id===val).map(i=>({t:"i",id:i.id})),label);
   });
 }
 function historyRows() {
