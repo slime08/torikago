@@ -198,13 +198,6 @@
       <button data-hmode="weak">弱点攻略</button>
     </div>
 
-    <div class="card" id="direct-card">
-      <div style="font-weight:700;">年度・問題番号を指定（一問一答）</div>
-      <div class="optgrid" style="margin:8px 0;"><label>年度<select id="direct-year"></select></label><label>区分<select id="direct-session"><option>午前</option><option>午後</option></select></label><label>問題番号<select id="direct-number"></select></label><label>出題する肢<select id="direct-limb"></select></label></div>
-      <div class="muted" id="direct-note"></div>
-      <button class="primary" id="direct-start" style="margin-top:8px;">指定した問題を解く</button>
-      <div class="muted">通常学習の「前回の続き」は保持されます。非表示の肢も指定して解けます。</div>
-    </div>
     <!-- 一問一答 / 択一式 パネル -->
     <div id="panel-drill">
       <div class="card">
@@ -228,6 +221,13 @@
         <div class="muted" style="margin-top:10px;">対象：<span id="hm-count">0</span> <span id="hm-unit">件</span>（「非表示」にしたものは除きます。<span id="hm-count-note"></span>）</div>
         <button class="primary" id="btn-start-filtered" style="margin-top:10px;">この条件で出題する</button>
         <div class="muted" style="margin-top:6px;">または下の論点から選んで開始できます。</div>
+      </div>
+      <div class="card" id="direct-card">
+        <div style="font-weight:700;">年度・問題番号を指定（一問一答）</div>
+        <div class="optgrid" style="margin:8px 0;"><label>年度<select id="direct-year"></select></label><label>区分<select id="direct-session"><option>午前</option><option>午後</option></select></label><label>問題番号<select id="direct-number"></select></label><label>出題する肢<select id="direct-limb"></select></label></div>
+        <div class="muted" id="direct-note"></div>
+        <button class="primary" id="direct-start" style="margin-top:8px;">指定した問題を解く</button>
+        <div class="muted">通常学習の「前回の続き」は保持されます。非表示の肢も指定して解けます。</div>
       </div>
       <div id="hm-topics"></div>
     </div>
