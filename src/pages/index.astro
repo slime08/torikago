@@ -9,10 +9,19 @@ import { featuredWorks, releaseNews } from '../data/works';
   description="深緑ペンギン「みどぺん」と一緒に、作る・試す・公開する。ブラウザゲームと開発ツールの公式サイト。"
   ogImage="/midopen-front.png"
 >
-  <div class="page-container" id="pageContainer">
+  <div class="home-walk-setting" id="homeWalkSetting" hidden>
+    <label for="homeWalkPreference">歩行演出</label>
+    <select id="homeWalkPreference" aria-describedby="homeWalkStatus">
+      <option value="auto">自動</option>
+      <option value="on">ON</option>
+      <option value="off">OFF</option>
+    </select>
+    <span id="homeWalkStatus" role="status"></span>
+  </div>
+  <div class="page-container" id="pageContainer" data-walk-mode="scroll">
     <!-- 歩くみどぺん（共通） -->
     <div class="walking-midopen" id="walkingMidopen">
-      <div id="walkVideo" class="walk-sprite" data-home-walk="png-v1" aria-hidden="true" style="background-image: url('/images/midopen/home-scroll-walk.png')"></div>
+      <canvas id="walkVideo" class="walk-sprite" data-home-walk="canvas-v2" width="416" height="240" aria-hidden="true"></canvas>
     </div>
 
     <!-- ページ1: ヒーロー -->
@@ -191,9 +200,7 @@ import { featuredWorks, releaseNews } from '../data/works';
     display: block;
     width: 260px;
     height: 150px;
-    background-size: 800% 800%;
-    background-position: 0% 0%;
-    background-repeat: no-repeat;
+    background: transparent;
   }
 
   /* ヒーロー */
@@ -488,19 +495,35 @@ import { featuredWorks, releaseNews } from '../data/works';
     .dot::after { inset: 0; }
     .scroll-hint { bottom: 34px; font-size: .75rem; }
   }
-  @media (max-height: 320px), (prefers-reduced-motion: reduce) {
-    .page-container { position: static; height: auto; overflow: visible; }
-    .page-section, .page-section.is-current, .page-section.is-next, .page-section.is-prev {
-      position: static; height: auto; min-height: 0; visibility: visible;
-      clip-path: none !important; padding: 24px 0; display: block;
-    }
-    .page-content { max-height: none; overflow: visible; }
-    .page-indicator, .walking-midopen, .scroll-hint { display: none !important; }
-    .hero-image { width: min(200px, 80vw); height: auto; aspect-ratio: 1; }
-    .hero-title { font-size: clamp(1.4rem, 5vw, 2rem); }
-    .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
-    .works-grid { grid-template-columns: 1fr; }
+  /* HOME_WALK_PREFS_V2: effective mode set by script, ordinary scroll without JS. */
+  .page-container[data-walk-mode="scroll"] { position: static; height: auto; overflow: visible; }
+  .page-container[data-walk-mode="scroll"] .page-section {
+    position: static; height: auto; min-height: 0; visibility: visible;
+    clip-path: none !important; padding: 24px 0; display: block;
   }
+  .page-container[data-walk-mode="scroll"] .page-content { max-height: none; overflow: visible; }
+  .page-container[data-walk-mode="scroll"] .page-indicator,
+  .page-container[data-walk-mode="scroll"] .walking-midopen,
+  .page-container[data-walk-mode="scroll"] .scroll-hint { display: none !important; }
+  .page-container[data-walk-mode="scroll"] .hero-image { width: min(200px, 80vw); height: auto; aspect-ratio: 1; }
+  .page-container[data-walk-mode="scroll"] .hero-title { font-size: clamp(1.4rem, 5vw, 2rem); }
+  .page-container[data-walk-mode="scroll"] .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+  .page-container[data-walk-mode="scroll"] .works-grid { grid-template-columns: 1fr; }
+  .home-walk-setting {
+    position: fixed; z-index: 160; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+    border: 1px solid var(--color-border, #c4d2c6); border-radius: 12px;
+    background: var(--color-bg-card, white); color: var(--color-primary-dark, #24523c);
+    font-size: 12px; box-shadow: 0 2px 8px #0001;
+  }
+  .home-walk-setting[hidden] { display: none; }
+  .home-walk-setting select { font: inherit; font-size: 16px; min-height: 32px; max-width: 84px; }
+  #homeWalkStatus { max-width: 105px; font-size: 11px; }
+  #homeWalkStatus:empty { display: none; }
+  @media (max-width: 480px) { .home-walk-setting { flex-wrap: wrap; max-width: 48vw; } #homeWalkStatus { max-width: 100%; } }
+  @media (max-height: 320px) { .home-walk-setting { position: static; margin: 8px; width: fit-content; } }
+  .walking-midopen { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width: 768px) { .walking-midopen { bottom: calc(54px + env(safe-area-inset-bottom, 0px)); } }
   .work-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; margin-bottom: .5rem; }
   .work-meta { font-size: .8rem; color: var(--color-text-muted); margin: 0 0 .5rem; }
   .work-play { display: block; background: #24523c; color: white; border-radius: 6px; padding: .5rem .75rem; text-align: center; margin-top: .5rem; }
@@ -513,25 +536,115 @@ import { featuredWorks, releaseNews } from '../data/works';
     var dots = document.querySelectorAll('.dot');
     var walker = document.getElementById('walkingMidopen');
     var walkSprite = document.getElementById('walkVideo');
-    // 60 frames, 15 fps, 8 columns x 8 rows. PNG alpha, no video decoder.
-    function setWalkFrame(elapsed) {
-      var frame = Math.max(0, Math.min(59, Math.floor(elapsed * 15 / 1000)));
-      walkSprite.style.backgroundPosition = ((frame % 8) * 100 / 7) + '% ' + (Math.floor(frame / 8) * 100 / 7) + '%';
-    }
-
+    var preference = document.getElementById('homeWalkPreference');
+    var settings = document.getElementById('homeWalkSetting');
+    var status = document.getElementById('homeWalkStatus');
+    var key = 'torikago.home.walk.preference.v2';
+    try { var saved = localStorage.getItem(key); if (['auto','on','off'].indexOf(saved) !== -1) preference.value = saved; } catch (_) {}
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var shortViewport = window.matchMedia('(max-height: 320px)');
+    var ctx = null;
+    try { ctx = walkSprite.getContext('2d', { alpha: true }); } catch (_) {}
+    var sheets = [];
+    var assetState = 'idle';
     var currentPage = 0;
     var totalPages = sections.length;
     var isAnimating = false;
     var scrollAccumulator = 0;
     var scrollThreshold = 100;
     var animationDuration = 4000;
-    var naturalScroll = window.matchMedia('(max-height: 320px), (prefers-reduced-motion: reduce)');
+    var raf = 0;
+    var pendingPage = null;
+    var naturalScroll = { get matches() { return container.dataset.walkMode !== 'walk'; } };
+    function setWalkFrame(elapsed) {
+      var frame = Math.max(0, Math.min(59, Math.floor(elapsed * 15 / 1000)));
+      var local = frame % 15;
+      if (!ctx || !sheets[Math.floor(frame / 15)]) return;
+      ctx.clearRect(0, 0, 416, 240);
+      ctx.drawImage(sheets[Math.floor(frame / 15)], (local % 4) * 416, Math.floor(local / 4) * 240, 416, 240, 0, 0, 416, 240);
+      walkSprite.dataset.frame = String(frame);
+    }
     function syncSections() {
       sections.forEach(function(section, index) { section.inert = !naturalScroll.matches && index !== currentPage; });
     }
-    syncSections();
-    if (naturalScroll.addEventListener) naturalScroll.addEventListener('change', syncSections);
-    else if (naturalScroll.addListener) naturalScroll.addListener(syncSections);
+    function selectPage(index) {
+      currentPage = index;
+      sections.forEach(function(section, i) {
+        section.classList.remove('is-next', 'is-prev');
+        section.classList.toggle('is-current', i === index);
+        section.style.clipPath = ''; section.style.zIndex = '';
+      });
+      dots.forEach(function(dot, i) { dot.classList.toggle('is-active', i === index); dot.setAttribute('aria-current', String(i === index)); });
+      syncSections();
+    }
+    function cancelWalk() {
+      cancelAnimationFrame(raf); raf = 0;
+      if (pendingPage !== null) selectPage(pendingPage);
+      pendingPage = null; isAnimating = false; scrollAccumulator = 0;
+      walker.classList.remove('is-visible');
+    }
+    function switchMode(mode) {
+      if (container.dataset.walkMode === mode) { syncSections(); return; }
+      cancelWalk();
+      if (mode === 'walk') {
+        // Keep the section the visitor was reading in ordinary scroll mode.
+        var nearest = 0; var best = Infinity;
+        sections.forEach(function(section, i) { var d = Math.abs(section.getBoundingClientRect().top - 60); if (d < best) { best = d; nearest = i; } });
+        container.dataset.walkMode = mode;
+        selectPage(nearest); window.scrollTo(0, 0);
+      } else {
+        container.dataset.walkMode = mode;
+        syncSections();
+        if (currentPage !== 0) sections[currentPage].scrollIntoView({block:'start', behavior:'instant'});
+      }
+    }
+    function loadAssets() {
+      if (assetState !== 'idle') return;
+      if (!ctx) { assetState = 'error'; refreshMode(); return; }
+      assetState = 'loading';
+      var timer = setTimeout(function() { if (assetState === 'loading') { assetState = 'error'; refreshMode(); } }, 15000);
+      Promise.all([0,1,2,3].map(function(i) { return new Promise(function(resolve, reject) {
+        var img = new Image();
+        img.onload = function() { if (img.naturalWidth === 1664 && img.naturalHeight === 960) resolve(img); else reject(new Error('Invalid walk sheet')); };
+        img.onerror = reject;
+        img.src = '/images/midopen/home-walk-v2-' + i + '.png';
+      }); })).then(function(images) {
+        if (assetState !== 'loading') return;
+        sheets = images;
+        // Require an actual painted, nontransparent pixel before enabling transitions.
+        setWalkFrame(0);
+        var pixels = ctx.getImageData(0, 0, 416, 240).data;
+        var visible = false;
+        for (var i = 3; i < pixels.length; i += 4) { if (pixels[i] > 0) { visible = true; break; } }
+        if (!visible) throw new Error('Walk canvas is blank');
+        assetState = 'ready'; clearTimeout(timer); refreshMode();
+      }).catch(function() { clearTimeout(timer); assetState = 'error'; refreshMode(); });
+    }
+    function refreshMode() {
+      var wantsWalk = preference.value === 'on' || (preference.value === 'auto' && !reduced.matches);
+      if (!wantsWalk || shortViewport.matches) {
+        switchMode('scroll');
+        status.textContent = shortViewport.matches && wantsWalk ? '画面が低いためOFF' : '';
+      } else if (assetState === 'ready') {
+        switchMode('walk'); status.textContent = '';
+      } else {
+        switchMode('scroll');
+        status.textContent = assetState === 'error' ? '素材エラー・再読込' : '素材を準備中';
+        loadAssets();
+      }
+      container.dataset.walkAsset = assetState;
+      container.dataset.walkPreference = preference.value;
+    }
+    preference.addEventListener('change', function() {
+      try { localStorage.setItem(key, preference.value); } catch (_) {}
+      refreshMode();
+    });
+    [reduced, shortViewport].forEach(function(query) {
+      if (query.addEventListener) query.addEventListener('change', refreshMode);
+      else if (query.addListener) query.addListener(refreshMode);
+    });
+    settings.hidden = false;
+    refreshMode();
 
     function easeInOutCubic(t) {
       return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -544,6 +657,7 @@ import { featuredWorks, releaseNews } from '../data/works';
       }
 
       isAnimating = true;
+      pendingPage = targetPage;
       var currentSection = sections[currentPage];
       var targetSection = sections[targetPage];
       var startTime = null;
@@ -567,11 +681,11 @@ import { featuredWorks, releaseNews } from '../data/works';
       setWalkFrame(0);
 
       function animate(timestamp) {
-        if (!startTime) startTime = timestamp;
+        if (startTime === null) startTime = timestamp;
         var elapsed = timestamp - startTime;
         var progress = Math.min(elapsed / animationDuration, 1);
         var easedProgress = easeInOutCubic(progress);
-        setWalkFrame(elapsed);
+        try { setWalkFrame(elapsed); } catch (_) { assetState = 'error'; refreshMode(); return; }
 
         // みどぺんの位置を計算
         var walkerX;
@@ -596,7 +710,7 @@ import { featuredWorks, releaseNews } from '../data/works';
         }
 
         if (progress < 1) {
-          requestAnimationFrame(animate);
+          raf = requestAnimationFrame(animate);
         } else {
           // アニメーション完了
           currentSection.classList.remove('is-current', 'is-prev');
@@ -617,13 +731,15 @@ import { featuredWorks, releaseNews } from '../data/works';
           dots[currentPage].setAttribute('aria-current', 'false');
           dots[targetPage].setAttribute('aria-current', 'true');
           currentPage = targetPage;
+          pendingPage = null;
+          raf = 0;
           syncSections();
           isAnimating = false;
           scrollAccumulator = 0;
         }
       }
 
-      requestAnimationFrame(animate);
+      raf = requestAnimationFrame(animate);
     }
 
     // ホイールイベント
