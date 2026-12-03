@@ -523,6 +523,21 @@ import { featuredWorks, releaseNews } from '../data/works';
   :where(#pageContainer) .work-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; margin-bottom: .5rem; }
   :where(#pageContainer) .work-meta { font-size: .8rem; color: var(--color-text-muted); margin: 0 0 .5rem; }
   :where(#pageContainer) .work-play { display: block; background: #24523c; color: white; border-radius: 6px; padding: .5rem .75rem; text-align: center; margin-top: .5rem; }
+  /* HOME_WALK_POLISH_V5: static hint; hide only internal walk-mode scrollbars. */
+  #pageContainer[data-walk-mode="walk"] .scroll-hint,
+  #pageContainer[data-walk-mode="walk"] .scroll-hint-up {
+    animation: none;
+    transform: translateX(-50%);
+  }
+  #pageContainer[data-walk-mode="walk"] .page-content {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  #pageContainer[data-walk-mode="walk"] .page-content::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 </style>
 
 <script is:inline>
