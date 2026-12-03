@@ -1,5 +1,23 @@
 # トリカゴ公式サイト（torikago.net）
 
+<!-- TORIKAGO_GAME_PUBLICATION_V1_START -->
+## 最新運用規則：ゲーム公開自動化 v2（2026-12-03）
+
+この節は、以下の旧章にある「ゲームごとにサイトマップ・SEO・監査対象を手動登録する」という手順に優先する。実機適用後に `astro.config.mjs` の `gamePublication(process.cwd())` と `gameUrls(process.cwd())` が存在することを確認すること。
+
+1. Webエクスポートを既存URLのディレクトリ（新作は原則 `public/games/<slug>/`）へ配置する。ゲーム起動HTML、JS、WASM、PCK等を保持する。
+2. 実際のスクリーンショットを `public/images/works/<slug>.webp` へ配置する。
+3. `src/data/works.ts` の `works` 配列に一意のID、`category: 'game'`、ローカルURL、title、description、thumbnail、tags、visible、status、公開日等を登録する。公開中のローカルゲームには画像が必須。既存ID・URLは維持。Godotの作品はタグ `Godot` を含める。
+4. `node scripts/game-publication.mjs --check-source` → `npm run build` → `node scripts/game-publication.mjs --audit` → `node scripts/audit-site.mjs` → `node scripts/test-midopen-guide.mjs` → `node scripts/home-regression/audit.mjs` → `node scripts/home-regression/browser-audit.mjs` を実行する。
+5. `npm run preview` でゲーム起動と作品一覧を実画面確認する。公開指示があれば、差分確認後GitHubへpushし、VercelのReadyと本番動作を確認する。
+
+ビルド時に公開中ゲームの一覧を `works.ts` から読み込み、サイトマップと `dist` 内のゲームHTMLのcanonical、OGP、Twitterカード、description、VideoGame JSON-LDを自動生成する。元の `public` 内HTMLは変更しない。公開ゲームの出力HTMLはSEO変換結果と完全一致し、その他のゲームファイル・サムネイルはSHA256で原本と一致することを検査する。HOME v5（透過Canvas、歩行設定、静止ヒント、内部スクロール）を維持し、Chrome/Edgeの実ビルド検査を公開前に実行する。Safari実機の代替にはならない。ゲーム本体・通常スクリプト・タイトル・baseタグ・本文は維持する。`npm run dev` では生成済みSEOは確認できないので、SEO確認には `npm run preview` を使う。サイトマップの固定配列は廃止するが、従来の `audit-site.mjs` は既存検査を失わないため保持する。新規ゲームは動的監査で自動検査対象になる。既存作品の掲載停止やファイル配置変更では従来監査の固定チェックも必要に応じて整合させる。
+
+学習アプリ `/gyosei/`・`/shiho-shoshi/` はnoindex・サイトマップ除外を維持する。外部URLの作品は自動SEO対象外。新作を推測で登録しない。ゲーム本体の自動エクスポートや自動pushは行わない。サイトへの戻るリンクや操作方法は個別に実画面確認する。
+
+<!-- TORIKAGO_GAME_PUBLICATION_V1_END -->
+
+
 **最終更新：2026-12-02（商店街ミステリー Web 公開準備パッチ）**  
 **用途：人間向け運用マニュアル兼 AI 向け新作 Web 公開・既存ゲーム更新の引き継ぎ仕様書**
 
