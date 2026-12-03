@@ -177,6 +177,7 @@
   <span class="countdown" id="hd-countdown"></span>
 </header>
 <main>
+  <div id="save-warning" class="card hidden" role="alert" style="color:#a02020;">学習記録を端末に保存できませんでした。ページを閉じる前に設定からバックアップしてください。</div>
   <!-- ===== ホーム（問題） ===== -->
   <section id="view-home">
     <div class="card">
@@ -197,6 +198,13 @@
       <button data-hmode="weak">弱点攻略</button>
     </div>
 
+    <div class="card" id="direct-card">
+      <div style="font-weight:700;">年度・問題番号を指定（一問一答）</div>
+      <div class="optgrid" style="margin:8px 0;"><label>年度<select id="direct-year"></select></label><label>区分<select id="direct-session"><option>午前</option><option>午後</option></select></label><label>問題番号<select id="direct-number"></select></label><label>出題する肢<select id="direct-limb"></select></label></div>
+      <div class="muted" id="direct-note"></div>
+      <button class="primary" id="direct-start" style="margin-top:8px;">指定した問題を解く</button>
+      <div class="muted">通常学習の「前回の続き」は保持されます。非表示の肢も指定して解けます。</div>
+    </div>
     <!-- 一問一答 / 択一式 パネル -->
     <div id="panel-drill">
       <div class="card">
@@ -398,6 +406,12 @@
     </div>
   </section>
 
+  <section id="view-history" class="hidden">
+    <div class="card"><div style="font-weight:700;">解答履歴</div><p class="muted">直近5,000回の解答を保存。以前の記録は各問題の最終解答のみ表示します。正解した問題も弱点登録できます。</p>
+      <div class="optgrid"><label>形式<select id="hist-type"><option value="all">すべて</option><option value="i">一問一答</option><option value="q">択一式</option></select></label><label>結果<select id="hist-result"><option value="all">すべて</option><option value="1">正解</option><option value="0">不正解</option></select></label></div>
+      <p class="muted" id="hist-count"></p><div id="hist-list"></div><div class="btnrow"><button id="hist-prev">前のページ</button><button id="hist-next">次のページ</button></div>
+    </div>
+  </section>
   <!-- ===== 設定 ===== -->
   <section id="view-settings" class="hidden">
     <div class="card">
@@ -449,6 +463,7 @@
 
 <nav id="tabbar">
   <button data-view="home" class="active"><span class="tico">✎</span>問題</button>
+  <button data-view="history"><span class="tico">↶</span>履歴</button>
   <button data-view="stats"><span class="tico">📊</span>分析</button>
   <button data-view="settings"><span class="tico">⚙</span>設定</button>
 </nav>
@@ -479,7 +494,7 @@ ITEMS.forEach(it => { IMAP[it.id] = it; });
    - flags: 「解説がおかしいかも」フラグ {id: true}
    - last.queue は {t:"q"|"i", id} の配列（v1は問題id文字列の配列） */
 function defaultStore() {
-  return { v: 2, q: {}, it: {}, sp: {}, days: {}, last: null, exportedAt: null, flags: {} };
+  return { v: 2, q: {}, it: {}, sp: {}, days: {}, last: null, exportedAt: null, flags: {}, history: [] };
 }
 function normEntry(e) {
   e = e || {};
@@ -504,6 +519,8 @@ function migrateStore(s) {
   out.days = (s.days && typeof s.days === "object") ? s.days : {};
   out.exportedAt = s.exportedAt || null;
   out.flags = (s.flags && typeof s.flags === "object") ? s.flags : {};
+  // [type, id, correct(0/1), timestamp milliseconds]; legacy records stay in q/it.
+  out.history = Array.isArray(s.history) ? s.history.filter(h => Array.isArray(h) && h.length === 4 && ((h[0] === "i" && IMAP[h[1]]) || (h[0] === "q" && QMAP[h[1]])) && (h[2] === 0 || h[2] === 1) && Number.isFinite(h[3]) && h[3] > 0 && h[3] <= 8640000000000000).slice(-5000) : [];
   if (s.last && Array.isArray(s.last.queue)) {
     out.last = {
       kind: s.last.kind || "choice",
@@ -555,7 +572,13 @@ function applyAnswer(s, ok, inWeak) {
   s.lastResult = ok;
   return s;
 }
+function appendHistory(store, t, id, ok) {
+  if (!Array.isArray(store.history)) store.history = [];
+  store.history.push([t, id, ok ? 1 : 0, Date.now()]);
+  if (store.history.length > 5000) store.history.splice(0, store.history.length - 5000);
+}
 function recordAnswer(store, id, ok, dateStr, inWeak) {
+  appendHistory(store, "q", id, ok);
   const s = applyAnswer(qState(store, id), ok, !!inWeak);
   s.lastDate = dateStr;
   store.q[id] = s;
@@ -563,6 +586,7 @@ function recordAnswer(store, id, ok, dateStr, inWeak) {
   return s;
 }
 function recordItemAnswer(store, id, ok, dateStr, inWeak) {
+  appendHistory(store, "i", id, ok);
   const s = applyAnswer(iState(store, id), ok, !!inWeak);
   s.lastDate = dateStr;
   store.it[id] = s;
@@ -765,7 +789,8 @@ function loadStore() {
   return defaultStore();
 }
 function saveStore() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* 保存失敗時は無言 */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify(store)); $("save-warning").classList.add("hidden"); }
+  catch (e) { $("save-warning").classList.remove("hidden"); }
 }
 function $(id) { return document.getElementById(id); }
 function esc(s) {
@@ -778,9 +803,9 @@ function sourceLine(item) {
 }
 
 /* ===== 画面遷移 ===== */
-const VIEW_TAB = { home: "home", drill: "home", stats: "stats", settings: "settings", browse: "home" };
+const VIEW_TAB = { home: "home", drill: "home", history: "history", stats: "stats", settings: "settings", browse: "home" };
 function show(view) {
-  ["home", "drill", "stats", "settings", "browse"].forEach(v => {
+  ["home", "drill", "history", "stats", "settings", "browse"].forEach(v => {
     $("view-" + v).classList.toggle("hidden", v !== view);
   });
   document.querySelectorAll("#tabbar button").forEach(b => {
@@ -792,6 +817,7 @@ document.querySelectorAll("#tabbar button").forEach(b => {
   b.addEventListener("click", () => {
     const v = b.dataset.view;
     if (v === "home") renderHome();
+    if (v === "history") { historyPage = 0; renderHistory(); }
     if (v === "stats") renderStats();
     if (v === "settings") renderSettings();
     show(v);
@@ -1090,7 +1116,7 @@ function renderEntry() {
   }
 }
 function afterAnswer() {
-  if (store.last) store.last.idx = session.idx + 1;
+  if (session.kind !== "direct" && store.last) store.last.idx = session.idx + 1;
   saveStore();
 }
 function advance() {
@@ -1164,7 +1190,7 @@ function jumpRelated(t, id) {
   if (!session) return;
   const entry = { t: t, id: id };
   session.queue.splice(session.idx + 1, 0, entry);
-  if (store.last && Array.isArray(store.last.queue)) {
+  if (session.kind !== "direct" && store.last && Array.isArray(store.last.queue)) {
     store.last.queue.splice(session.idx + 1, 0, entry);
   }
   saveStore();
@@ -1414,7 +1440,7 @@ $("btn-i-next").addEventListener("click", advance);
 
 /* --- セッション結果 --- */
 function finishSession() {
-  store.last = null;
+  if (session.kind !== "direct") store.last = null;
   saveStore();
   $("q-card").classList.add("hidden");
   $("i-card").classList.add("hidden");
@@ -1615,6 +1641,82 @@ function openBrowse(qid) {
 }
 $("btn-browse-back").addEventListener("click", () => { renderHome(); show("home"); });
 
+/* ===== 問題指定・解答履歴 ===== */
+let historyPage = 0;
+function directSession(queue, label) {
+  queue = queue.filter(servableEntry);
+  if (!queue.length) return;
+  session = { kind: "direct", queue, idx: 0, label, results: [] };
+  show("drill"); renderEntry();
+}
+function setOptions(el, values, preferred) {
+  el.replaceChildren();
+  values.forEach(([value,label]) => { const o = document.createElement("option"); o.value = String(value); o.textContent = label; el.appendChild(o); });
+  if (values.some(v => String(v[0]) === String(preferred))) el.value = String(preferred);
+}
+function directQuestions() {
+  return QUESTIONS.filter(q => q.year === Number($("direct-year").value) && q.session === $("direct-session").value).sort((a,b)=>a.number-b.number);
+}
+function updateDirectNumbers() {
+  const el = $("direct-number"); setOptions(el,directQuestions().map(q=>[q.id, q.number + "問　" + q.subject]),el.value); updateDirectLimbs();
+}
+function directItems() { return ITEMS.filter(i=>i.qid === $("direct-number").value && isServableItem(i)).sort((a,b)=>a.li-b.li); }
+function updateDirectLimbs() {
+  const q = QMAP[$("direct-number").value], items = directItems(), el = $("direct-limb");
+  setOptions(el,items.length ? [["all","全ての肢"],...items.map(i=>[i.id,"肢"+(i.label||i.li)])] : [],el.value);
+  $("direct-start").disabled = !items.length;
+  $("direct-note").textContent = !q ? "問題がありません" : q.law_check === "不適" ? "現行法で不適のため出題対象外" : !items.length ? "この問題は一問一答未収録です（過去問モードで確認できます）" : q.topic + "／" + items.length + "肢";
+}
+function initDirect() {
+  setOptions($("direct-year"),yearsList().slice().sort((a,b)=>b-a).map(y=>[y,eraOf(y)+"年度"]));
+  updateDirectNumbers();
+  ["direct-year","direct-session"].forEach(id=>$(id).addEventListener("change",updateDirectNumbers));
+  $("direct-number").addEventListener("change",updateDirectLimbs);
+  $("direct-start").addEventListener("click",()=>{
+    const val=$("direct-limb").value, q=QMAP[$("direct-number").value];
+    if(q) directSession(directItems().filter(i=>val==="all"||i.id===val).map(i=>({t:"i",id:i.id})),q.era+" "+q.session+"第"+q.number+"問");
+  });
+}
+function historyRows() {
+  const recent=(store.history||[]).slice().reverse().map(h=>({t:h[0],id:h[1],ok:h[2],time:h[3],legacy:false}));
+  const seen=new Set(recent.map(h=>h.t+":"+h.id));
+  const older=[];
+  for(const [t,entries,map] of [["i",store.it,IMAP],["q",store.q,QMAP]]) {
+    for(const [id,e] of Object.entries(entries)) if(map[id] && e.tries>0 && e.lastDate && typeof e.lastResult==="boolean" && !seen.has(t+":"+id)) {
+      older.push({t,id,ok:e.lastResult?1:0,date:e.lastDate,legacy:true});
+    }
+  }
+  older.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.id.localeCompare(b.id));
+  return recent.concat(older);
+}
+function renderHistory() {
+  const type=$("hist-type").value, result=$("hist-result").value;
+  const rows=historyRows().filter(h=>(type==="all"||h.t===type)&&(result==="all"||String(h.ok)===result));
+  const pages=Math.max(1,Math.ceil(rows.length/50)); historyPage=Math.max(0,Math.min(historyPage,pages-1));
+  $("hist-count").textContent=rows.length+"件（"+(historyPage+1)+" / "+pages+"ページ）";
+  $("hist-prev").disabled=historyPage===0; $("hist-next").disabled=historyPage+1>=pages;
+  const wrap=$("hist-list"); wrap.replaceChildren();
+  rows.slice(historyPage*50,historyPage*50+50).forEach(h=>{
+    const data=h.t==="i"?IMAP[h.id]:QMAP[h.id], q=h.t==="i"?QMAP[data.qid]:data;
+    const d=document.createElement("div"); d.className="topicrow";
+    const title=document.createElement("div"); title.style.fontWeight="700";
+    title.textContent=(h.ok?"○ 正解　":"× 不正解　")+q.era+" "+q.session+"第"+q.number+"問"+(h.t==="i"?" 肢"+(data.label||data.li):"（択一）");
+    const meta=document.createElement("div"); meta.className="muted";
+    meta.textContent=(h.legacy?h.date+"（最終解答のみ・時刻不明）":new Date(h.time).toLocaleString("ja-JP"))+"／"+data.subject+"／"+data.topic;
+    const txt=document.createElement("div"); txt.className="small";txt.textContent=snip(h.t==="i"?data.text:data.stem,90);
+    const buttons=document.createElement("div");buttons.className="btnrow";buttons.style.marginTop="6px";
+    const retry=document.createElement("button");retry.textContent="解き直す"; retry.disabled=!servableEntry(h);retry.addEventListener("click",()=>directSession([{t:h.t,id:h.id}],"履歴から解き直し"));
+    const weak=document.createElement("button"), state=h.t==="i"?iState(store,h.id):qState(store,h.id);
+    weak.textContent=state.st==="weak"?"弱点登録済み":"弱点にする"; weak.classList.toggle("active-weak",state.st==="weak"); weak.disabled=!servableEntry(h);
+    weak.addEventListener("click",()=>{const cur=h.t==="i"?iState(store,h.id):qState(store,h.id); if(cur.st==="hidden"&&!confirm("非表示を解除して弱点に登録しますか？"))return; const next=cur.st==="weak"?"none":"weak"; (h.t==="i"?setItemSort:setSort)(store,h.id,next);saveStore();renderHistory();});
+    buttons.append(retry,weak);d.append(title,meta,txt,buttons);wrap.appendChild(d);
+  });
+  if (!rows.length) wrap.textContent="該当する解答履歴はありません。";
+}
+["hist-type","hist-result"].forEach(id=>$(id).addEventListener("change",()=>{historyPage=0;renderHistory();}));
+$("hist-prev").addEventListener("click",()=>{historyPage--;renderHistory();});
+$("hist-next").addEventListener("click",()=>{historyPage++;renderHistory();});
+initDirect();
 /* ===== 初期化 ===== */
 renderHome();
 show("home");
