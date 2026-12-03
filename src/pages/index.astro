@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import HomeHero from '../components/HomeHero.astro';
 import { featuredWorks, releaseNews } from '../data/works';
 ---
 
@@ -11,24 +12,13 @@ import { featuredWorks, releaseNews } from '../data/works';
   <div class="page-container" id="pageContainer">
     <!-- 歩くみどぺん（共通） -->
     <div class="walking-midopen" id="walkingMidopen">
-      <video muted playsinline preload="none" id="walkVideo" aria-hidden="true">
-        <source src="/midopen-walk.webm" type="video/webm" />
-      </video>
+      <div id="walkVideo" class="walk-sprite" data-home-walk="png-v1" aria-hidden="true" style="background-image: url('/images/midopen/home-scroll-walk.png')"></div>
     </div>
 
     <!-- ページ1: ヒーロー -->
     <section class="page-section is-current" data-page="0">
       <div class="page-content">
-        <div class="hero">
-          <div class="hero-image">
-            <img src="/midopen-front.png" alt="みどぺん" fetchpriority="high" decoding="async" />
-          </div>
-          <h1 class="hero-title">トリカゴ公式サイト</h1>
-          <p class="hero-description">
-            みどぺんと一緒に、作る・試す・公開する。
-          </p>
-          <a href="/works/#browser-games" class="btn">ゲームで遊ぶ</a>
-        </div>
+        <HomeHero />
       </div>
       <div class="scroll-hint">↓ スクロールで次へ</div>
     </section>
@@ -197,9 +187,13 @@ import { featuredWorks, releaseNews } from '../data/works';
     opacity: 1;
   }
 
-  .walking-midopen video {
+  .walking-midopen .walk-sprite {
+    display: block;
+    width: 260px;
     height: 150px;
-    width: auto;
+    background-size: 800% 800%;
+    background-position: 0% 0%;
+    background-repeat: no-repeat;
   }
 
   /* ヒーロー */
@@ -363,7 +357,8 @@ import { featuredWorks, releaseNews } from '../data/works';
       bottom: 30px;
     }
 
-    .walking-midopen video {
+    .walking-midopen .walk-sprite {
+      width: 173.333px;
       height: 100px;
     }
 
@@ -505,7 +500,12 @@ import { featuredWorks, releaseNews } from '../data/works';
     var sections = document.querySelectorAll('.page-section');
     var dots = document.querySelectorAll('.dot');
     var walker = document.getElementById('walkingMidopen');
-    var video = document.getElementById('walkVideo');
+    var walkSprite = document.getElementById('walkVideo');
+    // 60 frames, 15 fps, 8 columns x 8 rows. PNG alpha, no video decoder.
+    function setWalkFrame(elapsed) {
+      var frame = Math.max(0, Math.min(59, Math.floor(elapsed * 15 / 1000)));
+      walkSprite.style.backgroundPosition = ((frame % 8) * 100 / 7) + '% ' + (Math.floor(frame / 8) * 100 / 7) + '%';
+    }
 
     var currentPage = 0;
     var totalPages = sections.length;
@@ -533,7 +533,7 @@ import { featuredWorks, releaseNews } from '../data/works';
       var currentSection = sections[currentPage];
       var targetSection = sections[targetPage];
       var startTime = null;
-      var walkerWidth = 200;
+      var walkerWidth = walker.getBoundingClientRect().width || 260;
       var screenWidth = window.innerWidth;
 
       // 次のセクションを準備
@@ -549,14 +549,15 @@ import { featuredWorks, releaseNews } from '../data/works';
       // みどぺんを表示
       walker.classList.add('is-visible');
       walker.style.transform = direction === 'next' ? 'scaleX(1)' : 'scaleX(-1)';
-      video.currentTime = 0;
-      video.play().catch(function() {});
+      walker.style.left = (direction === 'next' ? -walkerWidth : screenWidth) + 'px';
+      setWalkFrame(0);
 
       function animate(timestamp) {
         if (!startTime) startTime = timestamp;
         var elapsed = timestamp - startTime;
         var progress = Math.min(elapsed / animationDuration, 1);
         var easedProgress = easeInOutCubic(progress);
+        setWalkFrame(elapsed);
 
         // みどぺんの位置を計算
         var walkerX;
@@ -594,7 +595,7 @@ import { featuredWorks, releaseNews } from '../data/works';
           targetSection.style.zIndex = '';
 
           walker.classList.remove('is-visible');
-          video.pause();
+          setWalkFrame(0);
 
           dots[currentPage].classList.remove('is-active');
           dots[targetPage].classList.add('is-active');

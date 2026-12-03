@@ -1,0 +1,58 @@
+---
+import { publicWorks } from '../data/works';
+const games = publicWorks.filter(w => w.category === 'game' && w.status === 'released').map(w => ({ title: w.title, url: w.url, publishedAt: w.publishedAt ?? '' }));
+---
+<aside class="midopen-guide" data-games={JSON.stringify(games)} aria-label="みどぺんの案内">
+  <section id="midopen-panel" class="midopen-panel" hidden>
+    <div class="midopen-heading"><strong>みどぺんの案内所</strong><button type="button" data-close aria-label="案内を閉じる">×</button></div>
+    <p data-message role="status" aria-live="polite">どのゲームで遊ぶ？</p>
+    <a data-game-link hidden class="midopen-play">ゲームで遊ぶ →</a>
+    <div class="midopen-actions">
+      <button type="button" data-action="latest">新作を紹介</button>
+      <button type="button" data-action="random">おすすめを選ぶ</button>
+      <button type="button" data-action="season">おしゃべり</button>
+      <a href="/character/">みどぺんについて</a>
+      <a href="/works/#browser-games">ゲーム一覧</a>
+      <a href="https://www.youtube.com/@%E3%83%88%E3%83%AA%E3%82%AB%E3%82%B4-oAo" rel="noopener noreferrer">みどぺんの動画</a>
+    </div>
+    <button type="button" data-roam class="midopen-roam" aria-pressed="false">散歩を停止</button>
+    <p class="midopen-progress" data-progress>隠しみどぺん：0 / 3</p>
+  </section>
+  <button type="button" class="midopen-toggle" aria-controls="midopen-panel" aria-expanded="false" aria-label="みどぺんに話しかける"><img data-sprite src="/images/midopen/neutral.webp" alt="" width="52" height="52" decoding="async" /><canvas data-walk-canvas width="256" height="256" aria-hidden="true" hidden></canvas><span>みどぺん</span><small class="midopen-mood" data-mood aria-hidden="true"></small></button>
+</aside>
+<script is:inline type="module" src="/midopen-guide.mjs"></script>
+<style>
+  .midopen-guide { position:fixed; right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:190; display:flex; flex-direction:column; align-items:flex-end; gap:10px; color:#173e2a; pointer-events:none; }
+  .midopen-guide [hidden] { display:none !important; }
+  .midopen-toggle,.midopen-panel { pointer-events:auto; }
+  .midopen-toggle { display:flex; align-items:center; gap:5px; padding:5px 12px 5px 5px; border:1px solid #b0c9b6; border-radius:32px; background:#fff; color:#24523c; font:inherit; font-size:.85rem; font-weight:700; box-shadow:0 3px 15px #0002; cursor:pointer; }
+  .midopen-toggle { transform:translateX(calc(-1 * var(--midopen-offset, 0px))); }
+  .midopen-toggle canvas { display:block; width:52px; height:52px; flex:none; }
+  .midopen-roam { border:1px solid #c4d8c9; border-radius:8px; color:#24523c; background:#edf5ee; font:inherit; min-height:44px; padding:6px 12px; cursor:pointer; margin-top:10px; }
+  .midopen-toggle img { object-fit:contain; transform-origin:bottom center; }
+  .midopen-mood { font-size:.72rem; color:#496554; white-space:nowrap; }
+  .midopen-mood:empty { display:none; }
+  @media(prefers-reduced-motion:no-preference) {
+    .midopen-guide[data-state="active"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
+    .midopen-guide[data-state="sleep"] .midopen-toggle img { animation:midopen-doze 4s ease-in-out infinite; }
+    .midopen-guide[data-state="relax"] .midopen-toggle img { animation:midopen-breathe 5s ease-in-out infinite; }
+    .midopen-guide[data-state="morning"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
+  }
+  @keyframes midopen-breathe { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(1.035); } }
+  @keyframes midopen-doze { 0%,100% { transform:rotate(-9deg) scaleY(.96); } 50% { transform:rotate(-6deg) scaleY(.99); } }
+
+  .midopen-panel { width:min(330px, calc(100vw - 28px)); max-height:min(62dvh, 440px); overflow:auto; overscroll-behavior:contain; padding:16px; background:#fff; border:1px solid #b0c9b6; border-radius:16px; box-shadow:0 6px 30px #0003; font-size:.9rem; }
+  .midopen-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .midopen-heading button { font-size:1.25rem; min-width:44px; min-height:44px; border:0; background:transparent; color:inherit; cursor:pointer; }
+  .midopen-panel p { margin:8px 0 12px; overflow-wrap:anywhere; }
+  .midopen-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .midopen-actions button,.midopen-actions a,.midopen-play { display:flex; align-items:center; justify-content:center; min-height:44px; padding:6px; border:1px solid #c4d8c9; background:#edf5ee; border-radius:8px; color:#24523c; font:inherit; font-size:.8rem; text-align:center; text-decoration:none; cursor:pointer; }
+  .midopen-play { background:#24523c; color:white; margin-bottom:10px; }
+  .midopen-progress { font-size:.78rem; color:#496554; }
+  .midopen-guide :focus-visible { outline:3px solid #408b61; outline-offset:2px; }
+  @media(max-width:600px) { .midopen-toggle span { display:none; } .midopen-toggle { padding:3px; } }
+  @media(prefers-reduced-motion:no-preference) { .midopen-toggle:hover img { transform:rotate(-8deg); } }
+  :global(.midopen-secret) { border:0; background:transparent; padding:7px; cursor:pointer; opacity:.55; }
+  :global(.midopen-secret:hover), :global(.midopen-secret:focus-visible) { opacity:1; }
+  :global(.midopen-secret img) { object-fit:contain; }
+</style>

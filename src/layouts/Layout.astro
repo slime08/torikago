@@ -1,4 +1,5 @@
 ---
+import MidopenGuide from '../components/MidopenGuide.astro';
 interface Props {
   title: string;
   description: string;
@@ -81,10 +82,12 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
             X (Twitter)
           </a>
         </div>
+        {(["/about", "/works", "/character"].includes(Astro.url.pathname.replace(/\/$/, ""))) && <button type="button" class="midopen-secret" data-midopen-secret={Astro.url.pathname.replace(/\/$/, "")} aria-label="隠しみどぺんを見つける"><img src="/midopen-front.png" alt="" width="30" height="30" loading="lazy" /></button>}
         <p class="footer-copy">&copy; トリカゴ</p>
       </div>
     </footer>
 
+    <MidopenGuide />
     <script>
       const menuBtn = document.getElementById('menuBtn');
       const nav = document.getElementById('nav');
