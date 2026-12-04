@@ -20,6 +20,18 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
   </section>
   <button type="button" class="midopen-toggle" aria-controls="midopen-panel" aria-expanded="false" aria-label="みどぺんに話しかける"><img data-sprite src="/images/midopen/neutral.webp" alt="" width="52" height="52" decoding="async" /><canvas data-walk-canvas width="256" height="256" aria-hidden="true" hidden></canvas><span>みどぺん</span><small class="midopen-mood" data-mood aria-hidden="true"></small></button>
 </aside>
+{import.meta.env.DEV && <details data-midopen-dev class="midopen-dev">
+  <summary>みどぺん 開発テスト</summary>
+  <div class="midopen-dev-body">
+    <p>開発モード限定・変更は保存しません。</p>
+    <label>時間帯 <select data-debug-field="time"><option value="auto">実時刻</option><option value="morning">朝</option><option value="active">昼</option><option value="relax">夕方</option><option value="sleep">夜</option></select></label>
+    <label>季節 <select data-debug-field="season"><option value="auto">実際の季節</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option></select></label>
+    <label>表情・姿勢 <select data-debug-field="sprite"><option value="">自動</option><option value="neutral">通常</option><option value="blink">瞬き・睡眠</option><option value="talk">会話</option><option value="surprise">驚き</option><option value="guide">案内</option><option value="look_left">左を見る</option><option value="look_right">右を見る</option><option value="walk_left">左足ポーズ</option><option value="walk_right">右足ポーズ</option></select></label>
+    <label>手動散歩速度 <select data-debug-field="speed"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label>
+    <div class="midopen-dev-actions"><button type="button" data-debug-action="walk">散歩開始</button><button type="button" data-debug-action="stop">停止・定位置</button><button type="button" data-debug-action="scan">見回しを試す</button><button type="button" data-debug-action="open">案内を開く</button><button type="button" data-debug-action="latest">新作紹介</button><button type="button" data-debug-action="random">おすすめ</button><button type="button" data-debug-action="chat">会話</button><button type="button" data-debug-action="season">季節の会話</button><button type="button" data-debug-action="reset">通常状態に戻す</button></div>
+    <p data-debug-notice role="status">操作を選択してください。</p><output data-debug-status></output>
+  </div>
+</details>}
 <script is:inline type="module" src="/midopen-guide.mjs"></script>
 <style>
   .midopen-guide { position:fixed; right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); z-index:190; display:flex; flex-direction:column; align-items:flex-end; gap:10px; color:#173e2a; pointer-events:none; }
@@ -55,4 +67,11 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
   :global(.midopen-secret) { border:0; background:transparent; padding:7px; cursor:pointer; opacity:.55; }
   :global(.midopen-secret:hover), :global(.midopen-secret:focus-visible) { opacity:1; }
   :global(.midopen-secret img) { object-fit:contain; }
+  .midopen-dev { position:fixed; top:76px; left:max(10px,env(safe-area-inset-left)); z-index:195; max-width:calc(100vw - 20px); background:#fff; color:#173e2a; border:1px solid #b0c9b6; border-radius:12px; box-shadow:0 3px 15px #0002; font:13px/1.45 system-ui,sans-serif; }
+  .midopen-dev summary { cursor:pointer; padding:10px; font-weight:700; }
+  .midopen-dev-body { width:min(290px,calc(100vw - 44px)); max-height:calc(100dvh - 150px); overflow:auto; padding:0 10px 10px; }
+  .midopen-dev-body label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
+  .midopen-dev-body select,.midopen-dev-body button { font:inherit; color:inherit; background:#edf5ee; border:1px solid #c4d8c9; border-radius:5px; padding:6px; }
+  .midopen-dev-actions { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .midopen-dev-body output { display:block; overflow-wrap:anywhere; font-size:12px; }
 </style>
