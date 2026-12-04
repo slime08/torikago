@@ -65,6 +65,14 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
   .midopen-guide[data-auto-enabled="true"][data-state="sleep"] .midopen-toggle img { animation:midopen-doze 4s ease-in-out infinite; }
   .midopen-guide[data-auto-enabled="true"][data-state="relax"] .midopen-toggle img { animation:midopen-breathe 5s ease-in-out infinite; }
   .midopen-guide[data-auto-enabled="true"][data-state="morning"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
+  /* v12: site-wide reduced-motion CSS forces 0.01ms !important.
+     Only restore the intended cycle on desktop when mascot motion is enabled. */
+  @media (prefers-reduced-motion: reduce) {
+    .midopen-guide[data-desktop="true"][data-auto-enabled="true"][data-state="active"] .midopen-toggle img,
+    .midopen-guide[data-desktop="true"][data-auto-enabled="true"][data-state="morning"] .midopen-toggle img { animation-duration:3s !important; }
+    .midopen-guide[data-desktop="true"][data-auto-enabled="true"][data-state="relax"] .midopen-toggle img { animation-duration:5s !important; }
+    .midopen-guide[data-desktop="true"][data-auto-enabled="true"][data-state="sleep"] .midopen-toggle img { animation-duration:4s !important; }
+  }
   .midopen-desktop-settings { display:none; }
   .midopen-guide[data-desktop="true"] { width:max-content; }
   .midopen-guide[data-desktop="true"] .midopen-desktop-settings { display:block; }
