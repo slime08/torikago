@@ -30,7 +30,7 @@ const latest = newest[0];
     </div>
   </div>
   {picks.length > 0 && <section class="hero-picks" aria-labelledby="home-picks-title">
-    <div class="hero-picks-heading"><h2 id="home-picks-title">みどぺんのおすすめ</h2><a href="/works/#browser-games">すべてのゲーム →</a></div>
+    <div class="hero-picks-heading"><h2 id="home-picks-title">みどぺんのおすすめ <button type="button" class="midopen-discovery" data-midopen-discovery="secret-home" aria-label="隠しみどぺんを見つける"><img src="/images/midopen/surprise.webp" alt="" width="52" height="52" decoding="async" /></button></h2><a href="/works/#browser-games">すべてのゲーム →</a></div>
     <div class="hero-picks-grid">
       {picks.map(w => <a class="hero-pick" href={w.url} data-home-pick={w.id}>
         <div class="hero-pick-image">{w.thumbnail ? <img src={w.thumbnail} alt="" width="320" height="180" decoding="async" /> : <span>{w.title}</span>}</div>

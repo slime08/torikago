@@ -7,8 +7,8 @@ assert.equal(randomGame(games,'/a',()=>0),games[1]);
 assert.equal(randomGame([games[0]],'/a',()=>0),games[0]);
 assert.equal(randomGame([],null,()=>0),undefined);
 assert.equal(new Set([1,4,7,10].map(seasonMessage)).size,4);
-assert.deepEqual(findSecret(['/about','/about','bad'],'/works'),['/about','/works']);
-assert.deepEqual(findSecret(['/about','/works'],'/character'),['/about','/works','/character']);
+assert.deepEqual(findSecret(['/','/','bad'],'/works'),['/','/works']);
+assert.deepEqual(findSecret(['/','/works'],'/guidelines'),['/','/works','/guidelines']);
 for(const [hour,expected] of [[0,'sleep'],[5,'sleep'],[6,'morning'],[9,'morning'],[10,'active'],[16,'active'],[17,'relax'],[21,'relax'],[22,'sleep'],[23,'sleep']]) assert.equal(dailyState(hour),expected);
 assert.equal(new Set(['morning','active','relax','sleep'].map(dailyMessage)).size,4);
 assert.equal(spriteName(true,'guide',true),'blink');
@@ -133,3 +133,95 @@ feq(FOOD_DURATION,{fish:9000,eat:6000});
 for(const [t,f] of [[-1,0],[0,0],[999,0],[1000,1],[1500,2],[2000,3],[2500,4],[3000,1],[5199,1],[5200,5],[6699,5],[6700,6],[7999,6],[8000,7],[9000,7]])feq(foodFrame('fish',t),f);
 for(const [t,f] of [[0,0],[900,1],[1500,2],[2400,3],[3000,4],[3900,5],[4600,6],[5400,7],[6000,7]])feq(foodFrame('eat',t),f);
 console.log(`PASS: midopen fishing and eating (${fc} checks)`);
+
+const {SEASON_DURATION,SEASON_COOLDOWN,seasonAction,seasonChoice,dailyFrame,DAILY_LABELS}=await import('../public/midopen-guide.mjs');
+let sc=0;const seq6=(a,b)=>{assert.deepEqual(a,b);sc++;};
+seq6(Array.from({length:12},(_,i)=>seasonAction(i+1)),['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','christmas']);
+for(const m of [0,13,-1,NaN,1.5,'12',null])seq6(seasonAction(m),null);
+const seasonEnv={month:12,ready:true,home:true,fatigue:20,curiosity:50,sleepiness:10,elapsed:60000};
+seq6(SEASON_COOLDOWN,60000);seq6(seasonChoice(seasonEnv,()=>0),'christmas');seq6(seasonChoice(seasonEnv,()=>.27999),'christmas');seq6(seasonChoice(seasonEnv,()=>.28),null);
+for(const [k,v] of [['ready',false],['home',false],['fatigue',55],['curiosity',34],['sleepiness',95],['elapsed',59999],['elapsed',NaN],['month',0]])seq6(seasonChoice({...seasonEnv,[k]:v},()=>0),null);
+for(const month of [1,4,7,10,12])seq6(seasonChoice({...seasonEnv,month},()=>0),seasonAction(month));
+for(const [ms,frame] of [[-1,0],[0,0],[449,0],[450,1],[999,1],[1000,2],[2000,3],[3000,4],[4000,5],[5000,2],[5999,2],[6000,6],[7299,6],[7300,7],[8000,7]])seq6(dailyFrame('rest',ms),frame);
+for(const [action,duration] of Object.entries(SEASON_DURATION)){
+ seq6(typeof DAILY_LABELS[action],'string');seq6(dailyFrame(action,0),0);seq6(dailyFrame(action,duration/8),1);seq6(dailyFrame(action,duration*.5),4);seq6(dailyFrame(action,duration-1),7);seq6(dailyFrame(action,duration),7);seq6(dailyFrame(action,Infinity),0);
+}
+seq6(dailyFrame('not-a-season',1234),0);
+console.log(`PASS: rest and seasonal activity (${sc} checks)`);
+
+import {COLLECTION_ITEMS,localDay,collectionRead,collectionMerge,collectionUnlock,seasonalDiscovery,visitRecord,visitGreeting} from '../public/midopen-guide.mjs';
+let c7=0;const eq7=(actual,expected)=>{assert.deepEqual(actual,expected);c7++;};
+eq7(COLLECTION_ITEMS.length,8);eq7(new Set(COLLECTION_ITEMS.map(x=>x.id)).size,8);
+eq7(localDay(new Date(2026,11,4,23,59)), '2026-12-04');
+eq7(collectionRead(null,['/','/','invalid']),{});
+eq7(collectionRead({'secret-home':'2026-11-30','season-spring':'2026-02-30','bad':'2026-12-01'},['/','/works']),{'secret-home':'2026-11-30'});
+eq7(collectionRead(['season-spring']),{});eq7(collectionRead({'season-winter':42}),{});
+const start7={'secret-home':null};const one7=collectionUnlock(start7,'season-christmas','2026-12-04');
+eq7(start7,{'secret-home':null});eq7(one7,{'secret-home':null,'season-christmas':'2026-12-04'});
+eq7(collectionUnlock(one7,'season-christmas','2026-12-05'),one7);eq7(collectionUnlock(one7,'secret-home','2026-12-05'),one7);eq7(collectionUnlock(one7,'unknown','2026-12-04'),one7);eq7(collectionUnlock(one7,'season-spring','2026-02-30'),one7);
+eq7(collectionMerge(one7,{'season-christmas':'2026-12-01','secret-works':'2026-12-02'}),{'secret-home':null,'season-christmas':'2026-12-01','secret-works':'2026-12-02'});
+eq7(collectionMerge({'secret-home':'2026-12-04'},{'secret-home':null}),{'secret-home':null});
+const discover7={manual:false,overridden:false,completed:true,visible:true};
+for(const action of Object.keys(SEASON_DURATION))eq7(seasonalDiscovery(action,discover7),'season-'+action);
+for(const action of ['rest','fish','eat','look','walk','constructor',''])eq7(seasonalDiscovery(action,discover7),null);
+for(const [key,value] of [['manual',true],['overridden',true],['completed',false],['visible',false]])eq7(seasonalDiscovery('christmas',{...discover7,[key]:value}),null);
+const first7=visitRecord(null,'2026-12-04');eq7(first7,{record:{days:1,last:'2026-12-04'},kind:'first',gap:0});
+eq7(visitRecord(first7.record,'2026-12-04'),{record:first7.record,kind:'same',gap:0});eq7(visitRecord(first7.record,'2026-12-03'),{record:first7.record,kind:'same',gap:0});
+eq7(visitRecord(first7.record,'2026-12-05'),{record:{days:2,last:'2026-12-05'},kind:'return',gap:1});eq7(visitRecord(first7.record,'2026-12-11'),{record:{days:2,last:'2026-12-11'},kind:'long',gap:7});
+eq7(visitRecord({days:3,last:'2026-12-31'},'2027-01-01'),{record:{days:4,last:'2027-01-01'},kind:'return',gap:1});
+eq7(visitRecord({days:-1,last:'2026-12-04'},'2026-12-04'),first7);eq7(visitRecord({days:4,last:'2026-02-30'},'2026-12-04'),first7);eq7(visitRecord(null,'invalid'),{record:null,kind:'none',gap:0});
+eq7(new Set(['first','same','return','long'].map(kind=>visitGreeting({record:first7.record,kind}))).size,4);eq7(visitGreeting(null),'');
+console.log(`PASS: collection and visit history (${c7} checks)`);
+
+import {seenSeason,firstSeason,clickChoice,SEASON_FIRST_MS,SEASON_SEEN_MS} from '../public/midopen-guide.mjs';
+let c8=0;const eq8=(a,b)=>{assert.deepEqual(a,b);c8++;};
+eq8(COLLECTION_ITEMS.filter(x=>x.route).map(x=>x.route),['/','/works','/guidelines']);
+eq8(collectionRead({'secret-about':'2026-12-01','secret-character':null,'secret-works':'2026-12-02','season-christmas':'2026-12-03'},['/about','/character']),{'secret-works':'2026-12-02','season-christmas':'2026-12-03'});
+eq8(SEASON_FIRST_MS,20000);eq8(SEASON_SEEN_MS,2000);
+const env8={month:12,ready:true,home:true,unseen:true,elapsed:20000};
+eq8(firstSeason(env8),'christmas');for(const [k,v] of [['ready',false],['home',false],['unseen',false],['elapsed',19999],['month',0]])eq8(firstSeason({...env8,[k]:v}),null);
+const click8={seasons:['christmas'],unseen:['christmas'],foodReady:true,restReady:true,last:'',fish:0};
+eq8(clickChoice(click8,()=>.99),'christmas');eq8(clickChoice({...click8,last:'christmas'},()=>.99),'eat');
+for(const last of ['surprise','guide','talk','fish','eat','rest','christmas'])for(let n=0;n<10;n++){assert.notEqual(clickChoice({...click8,unseen:[],last},()=>n/10),last);c8++;}
+for(let n=0;n<10;n++)eq8(['surprise','guide','talk'].includes(clickChoice({...click8,seasons:[],foodReady:false,restReady:false},()=>n/10)),true);
+const view8={visibleMs:2000,visible:true,manual:false,click:false,overridden:false,month:12};
+eq8(seenSeason('christmas',view8),'season-christmas');eq8(seenSeason('christmas',{...view8,manual:true,click:true}),'season-christmas');
+for(const [k,v] of [['visibleMs',1999],['visible',false],['manual',true],['overridden',true],['month',1]])eq8(seenSeason('christmas',{...view8,[k]:v}),null);
+console.log(`PASS: discovery priority and click selection (${c8} checks)`);
+
+import {migrateDiscovery} from '../public/midopen-guide.mjs';
+let c9=0;const eq9=(a,b)=>{assert.deepEqual(a,b);c9++;};
+const old9={'secret-about':'2026-12-01','secret-character':null,'secret-works':'2026-12-02','season-christmas':'2026-12-03'};
+const v29={'secret-home':'2026-12-04','secret-works':'2026-12-04','secret-guidelines':'2026-12-04','season-spring':'2026-04-01'};
+eq9(migrateDiscovery(null,v29,old9),{'secret-home':'2026-12-04','secret-guidelines':'2026-12-04','season-spring':'2026-04-01','season-christmas':'2026-12-03'});
+eq9(migrateDiscovery(null,null,old9),{'season-christmas':'2026-12-03'});
+eq9(migrateDiscovery({},v29,old9),{});eq9(migrateDiscovery({'secret-works':'2026-12-04'},v29,old9),{'secret-works':'2026-12-04'});
+eq9(collectionRead(null,['/works']),{});
+for(const last of ['fish','eat','rest','christmas'])for(let i=0;i<100;i++){const action=clickChoice({...click8,unseen:[],last},()=>i/100);eq9(['fish','eat','rest','christmas'].includes(action)&&action!==last,true);}
+eq9(clickChoice({...click8,seasons:[],foodReady:false,restReady:true,last:'rest'},()=>0),'rest');
+console.log(`PASS: isolated discovery migration and explicit action selection (${c9} checks)`);
+
+// December overlaps winter and Christmas. Use the same plural APIs as runtime.
+import {seasonActions,readySeasons,unseenSeasons} from '../public/midopen-guide.mjs';
+let c10=0;const eq10=(a,b)=>{assert.deepEqual(a,b);c10++;};
+eq10(Array.from({length:12},(_,i)=>seasonActions(i+1)),[['winter'],['winter'],['spring'],['spring'],['spring'],['summer'],['summer'],['summer'],['autumn'],['autumn'],['autumn'],['christmas','winter']]);
+for(const m of [0,13,-1,NaN,1.5,'12',null])eq10(seasonActions(m),[]);
+const dec=['christmas','winter'], both10={'season-christmas':'2026-12-04','season-winter':'2026-12-04','secret-home':'2026-12-04'};
+eq10(readySeasons(12,['winter','spring']),['winter']);eq10(readySeasons(1,dec),['winter']);eq10(readySeasons(12,[]),[]);
+for(const saved of [{},{'season-christmas':'2026-12-04'},{'season-winter':'2026-12-04'},both10]){
+ const pending=unseenSeasons(12,dec,saved),expected=dec.filter(a=>!Object.hasOwn(saved,'season-'+a));eq10(pending,expected);
+ eq10(firstSeason({...env8,ready:dec,unseen:pending}),expected[0]??null);
+ if(expected.length)for(let i=0;i<100;i++){const chosen=clickChoice({...click8,seasons:dec,unseen:pending},()=>i/100);eq10(expected.includes(chosen),true);}
+}
+eq10(firstSeason({...env8,ready:['winter'],unseen:dec}),'winter');eq10(firstSeason({...env8,ready:['christmas'],unseen:['winter']}),null);
+eq10(firstSeason({...env8,ready:dec,unseen:dec,elapsed:19999}),null);
+eq10(clickChoice({...click8,seasons:dec,unseen:dec,last:'christmas'},()=>0),'winter');
+eq10(clickChoice({...click8,seasons:dec,unseen:dec,last:'winter'},()=>0),'christmas');
+for(const action of dec){eq10(seenSeason(action,view8),'season-'+action);eq10(seenSeason(action,{...view8,manual:true,click:true}),'season-'+action);eq10(seenSeason(action,{...view8,visibleMs:1999}),null);eq10(seenSeason(action,{...view8,overridden:true}),null);eq10(seenSeason(action,{...view8,manual:true}),null);}
+eq10(seenSeason('winter',{...view8,month:1}),'season-winter');eq10(seenSeason('christmas',{...view8,month:1}),null);eq10(seenSeason('winter',{...view8,month:3}),null);
+eq10(seasonChoice({...seasonEnv,ready:dec},()=>.01),'christmas');
+let seq10=[.01,.99];eq10(seasonChoice({...seasonEnv,ready:dec},()=>seq10.shift()),'winter');eq10(seasonChoice({...seasonEnv,ready:['winter']},()=>0),'winter');eq10(seasonChoice({...seasonEnv,ready:dec},()=>.28),null);
+let samples10=new Set();for(let i=0;i<100;i++){const action=clickChoice({...click8,seasons:dec,unseen:[]},()=>i/100);samples10.add(action);}eq10([...samples10].sort(),['christmas','eat','fish','rest','winter']);
+for(const last of ['christmas','winter','rest','fish','eat'])for(let i=0;i<100;i++)eq10(clickChoice({...click8,seasons:dec,unseen:[],last},()=>i/100)!==last,true);
+eq10(collectionUnlock(both10,'season-winter','2026-12-05'),both10);
+console.log(`PASS: overlapping December seasons and discovery (${c10} checks)`);

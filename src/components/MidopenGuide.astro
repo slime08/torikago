@@ -11,12 +11,19 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
       <button type="button" data-action="latest">新作を紹介</button>
       <button type="button" data-action="random">おすすめを選ぶ</button>
       <button type="button" data-action="season">おしゃべり</button>
+      <button type="button" data-action="perform">行動を見る</button>
       <a href="/character/">みどぺんについて</a>
       <a href="/works/#browser-games">ゲーム一覧</a>
       <a href="https://www.youtube.com/@%E3%83%88%E3%83%AA%E3%82%AB%E3%82%B4-oAo" rel="noopener noreferrer">みどぺんの動画</a>
     </div>
     <button type="button" data-roam class="midopen-roam" aria-pressed="false">散歩を停止</button>
     <p class="midopen-progress" data-progress>隠しみどぺん：0 / 3</p>
+    <details class="midopen-collection" data-collection>
+      <summary data-collection-count>図鑑 0 / 8（0%）</summary>
+      <p class="midopen-book-help">隠しみどぺんを見つけたり、季節の行動を2秒ほど見たりすると登録されます。みどぺんをクリックすると、いろいろな行動を見せてくれます。</p>
+      <ul data-collection-list aria-label="収集図鑑"></ul>
+      <p data-collection-notice class="midopen-book-help"></p>
+    </details>
   </section>
   <button type="button" class="midopen-toggle" aria-controls="midopen-panel" aria-expanded="false" aria-label="みどぺんに話しかける"><img data-sprite src="/images/midopen/neutral.webp" alt="" width="52" height="52" decoding="async" /><canvas data-walk-canvas width="256" height="256" aria-hidden="true" hidden></canvas><span>みどぺん</span><small class="midopen-mood" data-mood aria-hidden="true"></small></button>
 </aside>
@@ -60,13 +67,25 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
   .midopen-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .midopen-actions button,.midopen-actions a,.midopen-play { display:flex; align-items:center; justify-content:center; min-height:44px; padding:6px; border:1px solid #c4d8c9; background:#edf5ee; border-radius:8px; color:#24523c; font:inherit; font-size:.8rem; text-align:center; text-decoration:none; cursor:pointer; }
   .midopen-play { background:#24523c; color:white; margin-bottom:10px; }
+  .midopen-collection { border:1px solid #c4d8c9; border-radius:10px; padding:0 10px 8px; background:#f7faf7; }
+  .midopen-collection summary { min-height:44px; padding:10px 0; cursor:pointer; font-weight:700; }
+  .midopen-collection .midopen-book-help { font-size:.75rem; color:#496554; margin:6px 0; }
+  .midopen-collection ul { list-style:none; padding:0; margin:0; display:grid; gap:5px; }
+  .midopen-collection :global(li) { display:flex; align-items:center; gap:8px; min-width:0; padding:5px; background:white; border:1px solid #dce7dc; border-radius:7px; }
+  .midopen-collection :global(.midopen-book-thumb) { display:block; width:44px; height:44px; flex:none; background-position:center; background-repeat:no-repeat; background-size:contain; }
+  .midopen-collection :global(.midopen-book-unknown) { filter:brightness(0); opacity:.22; }
+  .midopen-collection :global(strong), .midopen-collection :global(small) { display:block; overflow-wrap:anywhere; font-size:.75rem; }
+  .midopen-collection :global(small) { color:#496554; font-weight:normal; }
   .midopen-progress { font-size:.78rem; color:#496554; }
   .midopen-guide :focus-visible { outline:3px solid #408b61; outline-offset:2px; }
   @media(max-width:600px) { .midopen-toggle span { display:none; } .midopen-toggle { padding:3px; } }
   @media(prefers-reduced-motion:no-preference) { .midopen-toggle:hover img { transform:rotate(-8deg); } }
-  :global(.midopen-secret) { border:0; background:transparent; padding:7px; cursor:pointer; opacity:.55; }
-  :global(.midopen-secret:hover), :global(.midopen-secret:focus-visible) { opacity:1; }
-  :global(.midopen-secret img) { object-fit:contain; }
+  :global([data-midopen-secret]) { display:none !important; }
+  :global(.midopen-discovery) { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; width:54px; height:44px; border:0; background:transparent; padding:0; margin-inline:4px; cursor:pointer; opacity:.95; }
+  :global(.midopen-discovery:hover), :global(.midopen-discovery:focus-visible) { opacity:1; }
+  :global(.midopen-discovery img) { width:52px; height:52px; object-fit:contain; pointer-events:none; }
+  :global(.midopen-discovery:focus-visible) { outline:2px solid #408b61; outline-offset:2px; }
+  @media(prefers-reduced-motion:no-preference) { :global(.midopen-discovery:hover img) { transform:scale(1.08); } }
   .midopen-dev { position:fixed; top:76px; left:max(10px,env(safe-area-inset-left)); z-index:195; max-width:calc(100vw - 20px); background:#fff; color:#173e2a; border:1px solid #b0c9b6; border-radius:12px; box-shadow:0 3px 15px #0002; font:13px/1.45 system-ui,sans-serif; }
   .midopen-dev summary { cursor:pointer; padding:10px; font-weight:700; }
   .midopen-dev-body { width:min(290px,calc(100vw - 44px)); max-height:calc(100dvh - 150px); overflow:auto; padding:0 10px 10px; }

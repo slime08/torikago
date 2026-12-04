@@ -19,7 +19,7 @@ export function randomGame(games, previous, rng=Math.random) {
   const pool=alternatives.length?alternatives:games;
   return pool[Math.floor(rng()*pool.length)];
 }
-const secretRoutes=['/about','/works','/character'];
+const secretRoutes=['/','/works','/guidelines'];
 export function findSecret(found, route) { return [...new Set([...found.filter(x=>secretRoutes.includes(x)),...secretRoutes.filter(x=>x===route)])]; }
 const spriteNames = ['neutral','blink','talk','surprise','guide','look_left','look_right','walk_left','walk_right'];
 export function spriteName(sleeping, reaction, blinking) {
@@ -128,6 +128,114 @@ export function foodFrame(action,ms){
   if(action==='eat')return t<900?0:t<1500?1:t<2400?2:t<3000?3:t<3900?4:t<4600?5:t<5400?6:7;
   return 0;
 }
+// Seasonal and rest sheets use the same fixed 256px canvas and eight frames.
+export const SEASON_DURATION=Object.freeze({spring:7000,summer:6000,autumn:7000,winter:8000,christmas:7000});
+export const SEASON_COOLDOWN=60000;
+export const DAILY_LABELS=Object.freeze({rest:'休憩',spring:'桜を眺める',summer:'アイスを食べる',autumn:'落ち葉遊び',winter:'雪だるま作り',christmas:'クリスマス帽子'});
+export function seasonActions(month){
+  if(!Number.isInteger(month)||month<1||month>12)return [];
+  return month===12?['christmas','winter']:[month<=2?'winter':month<=5?'spring':month<=8?'summer':'autumn'];
+}
+// Primary action retained for single-action debug preview; eligibility is always plural.
+export function seasonAction(month){return seasonActions(month)[0]??null;}
+export function readySeasons(month,ready){return seasonActions(month).filter(a=>ready===true||(Array.isArray(ready)&&ready.includes(a)));}
+export function unseenSeasons(month,ready,collection){return readySeasons(month,ready).filter(a=>!Object.hasOwn(collection??{},'season-'+a));}
+function chooseFrom(pool,rng){return pool.length?pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))]:null;}
+export function seasonChoice({month,ready,home,fatigue,curiosity,sleepiness,elapsed},rng=Math.random){
+  const pool=readySeasons(month,ready);
+  if(!pool.length||!home||fatigue>=55||curiosity<35||sleepiness>=95||!(elapsed>=SEASON_COOLDOWN))return null;
+  return rng()<.28?chooseFrom(pool,rng):null;
+}
+export function dailyFrame(action,ms){
+  const t=Math.max(0,Number.isFinite(ms)?ms:0);
+  if(action==='rest')return t<450?0:t<1000?1:t<6000?2+Math.floor((t-1000)/1000)%4:t<7300?6:7;
+  if(!Object.hasOwn(SEASON_DURATION,action))return 0;
+  return Math.min(7,Math.floor(t*8/SEASON_DURATION[action]));
+}
+// Collection and visit history are local to this browser. Dates are local calendar days.
+export const COLLECTION_ITEMS=Object.freeze([
+  {id:'secret-home',route:'/',label:'隠しみどぺん：HOME',asset:'surprise',hint:'最初のページのおすすめ付近'},
+  {id:'secret-works',route:'/works',label:'隠しみどぺん：Works',asset:'walk_left',hint:'ゲームを探すページ'},
+  {id:'secret-guidelines',route:'/guidelines',label:'隠しみどぺん：Guidelines',asset:'guide',hint:'二次創作のルールを読むページ'},
+  ...Object.keys(SEASON_DURATION).map(action=>({id:'season-'+action,action,label:DAILY_LABELS[action],asset:'life_'+action+'_v1',frame:5}))
+].map(Object.freeze));
+export function localDay(date=new Date()){
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+function dayNumber(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return NaN;
+  const ms=Date.parse(value+'T00:00:00Z');
+  return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value?ms/86400000:NaN;
+}
+export function collectionRead(raw){
+  const result={};
+  for(const item of COLLECTION_ITEMS){
+    if(raw&&typeof raw==='object'&&!Array.isArray(raw)&&Object.hasOwn(raw,item.id)){
+      const day=raw[item.id];if(day===null||Number.isFinite(dayNumber(day)))result[item.id]=day;
+    }
+  }
+  return result;
+}
+export function collectionMerge(a,b){
+  const result=collectionRead(a),other=collectionRead(b);
+  for(const [id,day] of Object.entries(other)){
+    if(!Object.hasOwn(result,id))result[id]=day;
+    else if(result[id]===null||day===null)result[id]=null; // migrated date unknown; never invent it
+    else if(day<result[id])result[id]=day;
+  }
+  return result;
+}
+export function collectionUnlock(raw,id,day){
+  const result=collectionRead(raw);
+  if(COLLECTION_ITEMS.some(item=>item.id===id)&&Number.isFinite(dayNumber(day))&&!Object.hasOwn(result,id))result[id]=day;
+  return result;
+}
+export function seasonalDiscovery(action,{manual,overridden,completed,visible}){
+  return !manual&&!overridden&&completed&&visible&&Object.hasOwn(SEASON_DURATION,action)?'season-'+action:null;
+}
+// v3 isolates the new discoveries from every legacy footer marker.
+export function migrateDiscovery(v3,v2,v1){
+  if(v3&&typeof v3==='object'&&!Array.isArray(v3))return collectionRead(v3);
+  const old=collectionMerge(v2,v1),result={};
+  for(const [id,day] of Object.entries(old))if(id.startsWith('season-'))result[id]=day;
+  // HOME and Guidelines only existed as content-area markers in v8. Works is ambiguous.
+  for(const id of ['secret-home','secret-guidelines'])if(Number.isFinite(dayNumber(v2?.[id])))result[id]=v2[id];
+  return result;
+}
+export const SEASON_FIRST_MS=20000, SEASON_SEEN_MS=2000;
+export function seenSeason(action,{visibleMs,visible,manual,click,overridden,month}){
+  return Object.hasOwn(SEASON_DURATION,action)&&visible&&visibleMs>=SEASON_SEEN_MS&&(!manual||click)&&!overridden&&seasonActions(month).includes(action)?'season-'+action:null;
+}
+export function firstSeason({month,ready,home,unseen,elapsed}){
+  if(!home||!(elapsed>=SEASON_FIRST_MS))return null;
+  return readySeasons(month,ready).find(a=>unseen===true||(Array.isArray(unseen)&&unseen.includes(a)))??null;
+}
+export function clickChoice({seasons=[],unseen=[],foodReady,restReady,last,fish=0},rng=Math.random){
+  const availableSeasons=[...new Set(seasons)].filter(a=>Object.hasOwn(SEASON_DURATION,a));
+  const priority=availableSeasons.filter(a=>unseen.includes(a)&&a!==last);
+  if(priority.length)return chooseFrom(priority,rng);
+  const options=[...(restReady?['rest']:[]),...(foodReady?['fish','eat']:[]),...availableSeasons];
+  const available=options.length?options:['surprise','guide','talk'];
+  const alternatives=available.filter(x=>x!==last);
+  const pool=alternatives.length?alternatives:available;
+  return pool[Math.min(pool.length-1,Math.max(0,Math.floor(rng()*pool.length)))];
+}
+export function visitRecord(raw,today){
+  const valid=raw&&Number.isSafeInteger(raw.days)&&raw.days>=1&&raw.days<=3650000&&Number.isFinite(dayNumber(raw.last));
+  const previous=valid?{days:raw.days,last:raw.last}:null;
+  if(!Number.isFinite(dayNumber(today)))return {record:previous,kind:'none',gap:0};
+  if(!previous)return {record:{days:1,last:today},kind:'first',gap:0};
+  const gap=dayNumber(today)-dayNumber(previous.last);
+  if(gap<=0)return {record:previous,kind:'same',gap:0};
+  return {record:{days:Math.min(3650000,previous.days+1),last:today},kind:gap>=7?'long':'return',gap};
+}
+export function visitGreeting(visit){
+  if(!visit?.record)return '';
+  if(visit.kind==='first')return 'はじめまして！みどぺんだよ。ゆっくり遊んでいってね。';
+  if(visit.kind==='long')return '久しぶり！また遊びに来てくれたんだね。';
+  if(visit.kind==='return')return 'おかえり！今日も一緒に遊ぼう。';
+  return 'また会えたね！何して遊ぶ？';
+}
 function init() {
   const guide=document.querySelector('.midopen-guide'); if(!guide)return;
   // Only Astro dev renders this control. No persistent overrides or public URL flags.
@@ -138,7 +246,40 @@ function init() {
   const panel=guide.querySelector('#midopen-panel'), toggle=guide.querySelector('.midopen-toggle');
   const message=guide.querySelector('[data-message]'), link=guide.querySelector('[data-game-link]'), progress=guide.querySelector('[data-progress]');
   let games=[]; try { games=JSON.parse(guide.dataset.games); } catch {}
-  let found=[]; try { const value=JSON.parse(localStorage.getItem('midopen-secrets-v1')||'[]'); if(Array.isArray(value))found=findSecret(value,''); } catch {}
+  const collectionKey='midopen-collection-v3',visitKey='midopen-visit-v1';
+  const obsoleteKeys=['midopen-collection-v2','midopen-collection-v1','midopen-secrets-v1'];
+  const book=guide.querySelector('[data-collection]'),bookList=guide.querySelector('[data-collection-list]'),bookCount=guide.querySelector('[data-collection-count]'),bookNotice=guide.querySelector('[data-collection-notice]');
+  let storageOK=true;
+  function readLocal(key){try{const raw=localStorage.getItem(key);try{return JSON.parse(raw||'null');}catch{return null;}}catch{storageOK=false;return null;}}
+  function writeLocal(key,value){if(debug)return;try{localStorage.setItem(key,JSON.stringify(value));}catch{storageOK=false;}}
+  let collection=migrateDiscovery(readLocal(collectionKey),readLocal(obsoleteKeys[0]),readLocal(obsoleteKeys[1]));
+  if(!debug){
+    try{localStorage.setItem(collectionKey,JSON.stringify(collection));for(const key of obsoleteKeys)localStorage.removeItem(key);}catch{storageOK=false;}
+  }
+  let visit=visitRecord(readLocal(visitKey),localDay()),visitDay=localDay(),greeted=false;
+  if(!debug){writeLocal(visitKey,visit.record);}
+  function refreshVisit(){const today=localDay();if(today!==visitDay){visit=visitRecord(debug?visit.record:readLocal(visitKey)||visit.record,today);visitDay=today;greeted=false;writeLocal(visitKey,visit.record);}}
+  function mergeSaved(){collection=collectionMerge(collection,collectionRead(readLocal(collectionKey)));}
+  function unlock(id){if(!debug)mergeSaved();const before=Object.hasOwn(collection,id);collection=collectionUnlock(collection,id,localDay());if(!before&&Object.hasOwn(collection,id)){writeLocal(collectionKey,collection);update();return true;}update();return false;}
+  function renderBook(){
+    if(!bookList)return;
+    const count=Object.keys(collection).length;
+    bookCount.textContent=`図鑑 ${count} / ${COLLECTION_ITEMS.length}（${Math.round(count/COLLECTION_ITEMS.length*100)}%）`;
+    bookList.replaceChildren();
+    for(const item of COLLECTION_ITEMS){
+      const seen=Object.hasOwn(collection,item.id),row=document.createElement('li'),thumb=document.createElement('span'),body=document.createElement('span'),title=document.createElement('strong'),date=document.createElement('small');
+      thumb.className='midopen-book-thumb';thumb.setAttribute('aria-hidden','true');
+      thumb.style.backgroundImage=`url("${spritePath(seen?item.asset:'neutral')}")`;
+      if(seen&&item.frame!==undefined){thumb.style.backgroundSize='400% 200%';thumb.style.backgroundPosition=`${(item.frame%4)*100/3}% ${Math.floor(item.frame/4)*100}%`;}
+      if(!seen)thumb.classList.add('midopen-book-unknown');
+      title.textContent=seen?item.label:'？？？';date.textContent=seen?(collection[item.id]===null?'発見済み・日付不明':'初回発見：'+collection[item.id]):item.route?item.hint:'季節の行動';
+      body.append(title,date);row.append(thumb,body);bookList.append(row);
+    }
+    bookNotice.textContent=(debug?'開発モード：新しい記録は保存しません。':storageOK?'このブラウザに保存されます。':'保存できないため、このページ内の記録のみです。')+(visit.record?` 訪問日数：${visit.record.days}日`:'');
+  }
+  if(book)book.addEventListener('toggle',()=>{if(book.open){if(!debug)mergeSaved();update();}});
+  window.addEventListener('storage',event=>{if(!debug&&[collectionKey,null].includes(event.key)){mergeSaved();update();}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisit();});
   let previous=''; let awakeUntil=0;
   const mood=guide.querySelector('[data-mood]');
   const sprite=toggle.querySelector('[data-sprite]');
@@ -170,59 +311,83 @@ function init() {
   let offset=0, walkId=0, roamTimer=0, walking=false, hovered=false, assetReady=false;
   let roamReason='待機',roamTarget=null,roamPause=null,pauseId=0;
   let food=foodInitial(),foodReady=false,foodSheets={},foodSample=false,foodId=0;
+  const dailySheets={};let lastSeasonStart=-Infinity;
   let life=lifeInitial(),lifeAction='',lifeTimer=0,lifeStarted=0,lifeManual=false,lastLife='',lifeReason='待機',lifeLast=performance.now();
+  let clickPlaying=false,lastClick='',seasonElapsed=0,seasonClockKey='';
+  const eligibleSeasons=()=>readySeasons(currentMonth(),Object.keys(dailySheets));
+  const pendingSeasons=()=>unseenSeasons(currentMonth(),Object.keys(dailySheets),collection);
+  const unseenSeason=()=>unseenSeasons(currentMonth(),true,collection).length>0;
+  function syncSeasonClock(){
+    const key='midopen-season-wait-v8:'+new Date().getFullYear()+'-'+currentMonth();
+    if(key===seasonClockKey)return;
+    seasonClockKey=key;seasonElapsed=0;
+    if(!debug)try{const n=Number(sessionStorage.getItem(key));if(Number.isFinite(n))seasonElapsed=Math.max(0,Math.min(SEASON_FIRST_MS,n));}catch{}
+  }
+  function saveSeasonClock(){if(!debug&&seasonClockKey)try{sessionStorage.setItem(seasonClockKey,String(seasonElapsed));}catch{}}
+  window.addEventListener('pagehide',saveSeasonClock);
+  syncSeasonClock();
   guide.dataset.roamPhase='idle';
   guide.dataset.lifeAction='idle';
   const setRoamReason=value=>{roamReason=value;guide.dataset.roamReason=value;};
   const sheets={};
   const width=()=>document.documentElement.clientWidth;
   const allowed=()=>assetReady&&!spriteOverride&&roamAllowed({sleeping,open:!panel.hidden,hidden:document.hidden,reduced:motion.matches&&!manualWalk,paused:paused&&!manualWalk,focused:guide.contains(document.activeElement),hovered,width:width()});
-  const lifeAllowed=(manual=false)=>!sleeping&&panel.hidden&&!document.hidden&&(!motion.matches||manual)&&!spriteOverride&&!hovered&&!guide.contains(document.activeElement);
+  const lifeAllowed=(manual=false)=>!sleeping&&!document.hidden&&!spriteOverride&&(clickPlaying|| (panel.hidden&&(!motion.matches||manual)&&!hovered&&!guide.contains(document.activeElement)));
   function tickLife(){
     const now=performance.now(),dt=(now-lifeLast)/1000;lifeLast=now;
-    const phase=document.hidden?'hidden':sleeping?'sleep':walking?'walk':!panel.hidden?'guide':lifeAction|| (roamPause?'look':'idle');
+    syncSeasonClock();if(!document.hidden&&!sleeping&&unseenSeason()&&timeOverride==='auto'&&seasonOverride==='auto'){seasonElapsed=Math.min(SEASON_FIRST_MS,seasonElapsed+Math.max(0,Math.min(2,dt))*1000);saveSeasonClock();}
+    const phase=document.hidden?'hidden':sleeping?'sleep':walking?'walk':Object.hasOwn(SEASON_DURATION,lifeAction)?'look':lifeAction||(!panel.hidden?'guide':roamPause?'look':'idle');
     life=lifeAdvance(life,dt,phase);food=foodAdvance(food,dt,phase);
     if(lifeAction==='rest')paint();
   }
   function cancelLifeAction(){
-    clearTimeout(lifeTimer);lifeTimer=0;const had=lifeAction;lifeAction='';lifeManual=false;guide.dataset.lifeAction='idle';
+    clearTimeout(lifeTimer);lifeTimer=0;const had=lifeAction;lifeAction='';lifeManual=false;clickPlaying=false;guide.dataset.lifeAction='idle';
     if(had==='look'){gaze='center';gazeSource='idle';}
-    if(had==='fish'||had==='eat'){cancelAnimationFrame(foodId);foodId=0;foodSample=false;walkCanvas.hidden=true;sprite.hidden=false;delete guide.dataset.foodFrame;}
+    if(had==='fish'||had==='eat'||had==='rest'||Object.hasOwn(SEASON_DURATION,had)){cancelAnimationFrame(foodId);foodId=0;foodSample=false;walkCanvas.hidden=true;sprite.hidden=false;delete guide.dataset.foodFrame;delete guide.dataset.dailyFrame;}
   }
   function decideLife(manual=false){
     if(walking||roamPause||lifeAction||manualScan||!lifeAllowed(manual)){scheduleRoam();return false;}
     tickLife();
     manualWalk=manual;
     const canWalk=allowed()&&(offset>0?roamReturnTarget(offset,roamLimit(width()),blocked)!==null:roamRoute(offset,roamLimit(width()),blocked)!==null);
-    const action=foodChoice(food,{ready:foodReady,home:offset===0,fatigue:life.fatigue,sleepiness:lifeSleepiness(currentHour())})||lifeChoose({...life,sleepiness:lifeSleepiness(currentHour()),canWalk,canLook:gazeReady,away:offset>0,last:lastLife});
-    lastLife=action;lifeReason=({walk:'散歩を選択',look:'周囲に興味',rest:'休憩を選択',fish:'お腹が空いたので釣り',eat:'釣った魚を食べる'})[action];
+    const action=(!manual&&firstSeason({month:currentMonth(),ready:eligibleSeasons(),home:offset===0,unseen:pendingSeasons(),elapsed:seasonElapsed}))||foodChoice(food,{ready:foodReady,home:offset===0,fatigue:life.fatigue,sleepiness:lifeSleepiness(currentHour())})||seasonChoice({month:currentMonth(),ready:eligibleSeasons(),home:offset===0,fatigue:life.fatigue,curiosity:life.curiosity,sleepiness:lifeSleepiness(currentHour()),elapsed:performance.now()-lastSeasonStart})||lifeChoose({...life,sleepiness:lifeSleepiness(currentHour()),canWalk,canLook:gazeReady,away:offset>0,last:lastLife});
+    lastLife=action;lifeReason=({walk:'散歩を選択',look:'周囲に興味',rest:'休憩を選択',fish:'お腹が空いたので釣り',eat:'釣った魚を食べる'})[action]||DAILY_LABELS[action];
     if(action==='walk'){const started=startWalk(offset>0);if(!started){manualWalk=false;scheduleRoam(true);}return started;}
     manualWalk=false;return beginLifeAction(action,manual);
   }
-  function beginLifeAction(action,manual=false){
+    function beginLifeAction(action,manual=false){
     if(!lifeAllowed(manual)||walking||roamPause||lifeAction)return false;
-    const isFood=Object.hasOwn(FOOD_DURATION,action);
+    const isFood=Object.hasOwn(FOOD_DURATION,action),isSeason=Object.hasOwn(SEASON_DURATION,action);
+    if(!isFood&&!isSeason&&action!=='rest'&&action!=='look')return false;
+    if(isSeason&&(!dailySheets[action]||offset!==0||(!manual&&!seasonActions(currentMonth()).includes(action))))return false;
+    const isDaily=(isSeason||action==='rest')&&!!dailySheets[action];
     if(isFood&&(!foodReady||offset!==0||(!manual&&action==='eat'&&!food.fish)||(!manual&&action==='fish'&&food.fish)))return false;
     clearTimeout(roamTimer);roamTimer=0;tickLife();
     lifeAction=action;lifeManual=manual;if(manual&&action==='rest'){lastLife='rest';lifeReason='手動休憩';}lifeStarted=performance.now();guide.dataset.lifeAction=action;
     if(action==='look'){scanFirst=Math.random()<.5?'left':'right';tickGaze();}
-    else if(isFood){
-      foodSample=action==='eat'&&!food.fish;
-      if(manual){lastLife=action;lifeReason=foodSample?'手動食事（試食用・状態変更なし）':action==='fish'?'手動釣り':'手動食事';}
-      let previousFrame=-1;
+    else if(isFood||isDaily){
+      if(isSeason)lastSeasonStart=lifeStarted;
+      foodSample=isFood&&action==='eat'&&!food.fish;
+      if(manual){lastLife=action;lifeReason=isDaily?'手動 '+DAILY_LABELS[action]:foodSample?'手動食事（試食用・状態変更なし）':action==='fish'?'手動釣り':'手動食事';}
+      let previousFrame=-1, visibleSince=null;
       function drawFood(now){
         if(lifeAction!==action)return;
         if(!lifeAllowed(manual)){stopWalk(false,'生活行動を中断');scheduleRoam();return;}
-        const frame=foodFrame(action,now-lifeStarted);
+        const frame=isFood?foodFrame(action,now-lifeStarted):dailyFrame(action,now-lifeStarted);
         if(frame!==previousFrame){
-          walkContext.clearRect(0,0,256,256);walkContext.drawImage(foodSheets[action],(frame%4)*256,Math.floor(frame/4)*256,256,256,0,0,256,256);
-          walkCanvas.hidden=false;sprite.hidden=true;guide.dataset.foodFrame=String(frame);previousFrame=frame;
+          walkContext.clearRect(0,0,256,256);walkContext.drawImage((isFood?foodSheets:dailySheets)[action],(frame%4)*256,Math.floor(frame/4)*256,256,256,0,0,256,256);
+          walkCanvas.hidden=false;sprite.hidden=true;guide.dataset[isFood?'foodFrame':'dailyFrame']=String(frame);previousFrame=frame;
+        }
+        if(isSeason){
+          if(visibleSince===null)visibleSince=now;
+          const discovered=seenSeason(action,{visibleMs:now-visibleSince,visible:previousFrame>=0&&!document.hidden,manual,click:clickPlaying,overridden:timeOverride!=='auto'||seasonOverride!=='auto',month:currentMonth()});
+          if(discovered&&!Object.hasOwn(collection,discovered))unlock(discovered);
         }
         foodId=requestAnimationFrame(drawFood);
       }
       drawFood(lifeStarted);
     }else paint();
-    lifeTimer=setTimeout(()=>{tickLife();if(isFood&&lifeAllowed(manual))food=foodComplete(food,action,foodSample);cancelLifeAction();paint();scheduleRoam();},isFood?FOOD_DURATION[action]:action==='rest'?LIFE_REST_MS:LIFE_LOOK_MS);
+    lifeTimer=setTimeout(()=>{tickLife();const completed=lifeAllowed(manual);if(isFood&&completed)food=foodComplete(food,action,foodSample);cancelLifeAction();paint();scheduleRoam();},isFood?FOOD_DURATION[action]:isSeason?SEASON_DURATION[action]:action==='rest'?LIFE_REST_MS:LIFE_LOOK_MS);
     return true;
   }
   function setOffset(v){offset=v;toggle.style.setProperty('--midopen-offset',String(v)+'px');}
@@ -250,7 +415,9 @@ function init() {
   function scheduleRoam(retry=false){
     // Do not reset an existing deadline on periodic mood refresh or focusout.
     if(roamTimer||!lifeAllowed()||walking||roamPause||lifeAction)return;
-    roamTimer=setTimeout(()=>{roamTimer=0;decideLife();},retry===true?3500+Math.random()*2000:14000+Math.random()*10000);
+    const priority=pendingSeasons().length>0&&offset===0&&timeOverride==='auto'&&seasonOverride==='auto';
+    const delay=priority?Math.max(1000,SEASON_FIRST_MS-seasonElapsed+500):retry===true?3500+Math.random()*2000:14000+Math.random()*10000;
+    roamTimer=setTimeout(()=>{roamTimer=0;decideLife();},delay);
   }
   // Sample the whole route before starting, then re-check it as the page changes.
   // Decorative canvases must not be mistaken for interactive game canvases.
@@ -285,9 +452,11 @@ function init() {
   }
   if(walkContext){Promise.all(['left','right'].map(direction=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{sheets[direction]=im;resolve();};im.onerror=reject;im.src='/images/midopen/roam_'+direction+'.webp';}))).then(()=>{assetReady=true;scheduleRoam();}).catch(()=>{assetReady=false;});}
   if(walkContext){Promise.all(['fish','eat'].map(action=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{if(im.naturalWidth!==1024||im.naturalHeight!==512){reject(new Error('Food sheet dimensions'));return;}foodSheets[action]=im;resolve();};im.onerror=reject;im.src='/images/midopen/life_'+action+'_v1.webp';}))).then(()=>{foodReady=true;scheduleRoam();}).catch(()=>{foodReady=false;});}
+  // Independent loading: a missing seasonal asset never disables fishing or normal rest.
+  if(walkContext)for(const action of Object.keys(DAILY_LABELS)){const im=new Image();im.onload=()=>{if(im.naturalWidth===1024&&im.naturalHeight===512){dailySheets[action]=im;if(pendingSeasons().includes(action)&&roamTimer){clearTimeout(roamTimer);roamTimer=0;}scheduleRoam();}};im.src='/images/midopen/life_'+action+'_v1.webp';}
   syncRoamControl();roamControl.addEventListener('click',()=>{paused=!paused;try{localStorage.setItem('midopen-roam-paused',paused?'1':'0');}catch{}syncRoamControl();stopWalk(paused);scheduleRoam();});
-  toggle.addEventListener('pointerenter',()=>{hovered=true;stopWalk(false,'マウスが重なったため停止');clearTimeout(roamTimer);roamTimer=0;});toggle.addEventListener('pointerleave',()=>{hovered=false;scheduleRoam();});
-  guide.addEventListener('focusin',()=>{stopWalk(false,'案内へのフォーカスで停止');clearTimeout(roamTimer);roamTimer=0;});guide.addEventListener('focusout',()=>setTimeout(scheduleRoam,0));
+  toggle.addEventListener('pointerenter',()=>{hovered=true;if(clickPlaying)return;stopWalk(false,'マウスが重なったため停止');clearTimeout(roamTimer);roamTimer=0;});toggle.addEventListener('pointerleave',()=>{hovered=false;scheduleRoam();});
+  guide.addEventListener('focusin',()=>{if(clickPlaying)return;stopWalk(false,'案内へのフォーカスで停止');clearTimeout(roamTimer);roamTimer=0;});guide.addEventListener('focusout',()=>setTimeout(scheduleRoam,0));
   function syncRoam(){
     if(!lifeAllowed(lifeManual||manualWalk||manualScan)||((walking||roamPause)&&!allowed())){
       stopWalk(motion.matches||width()<768||sleeping||paused);clearTimeout(roamTimer);roamTimer=0;
@@ -314,7 +483,7 @@ function init() {
   motion.addEventListener('change',scheduleBlink);
   document.addEventListener('visibilitychange',scheduleBlink);
 
-  function refreshMood(){const state=dailyState(currentHour());sleeping=state==='sleep' && Date.now()>=awakeUntil && panel.hidden;guide.dataset.state=sleeping?'sleep':state==='sleep'?'relax':state;mood.textContent=sleeping?'Zzz':'';toggle.setAttribute('aria-label',sleeping?'眠っているみどぺんに話しかける':'みどぺんに話しかける');paint();syncRoam();}
+  function refreshMood(){const state=dailyState(currentHour());sleeping=state==='sleep' && Date.now()>=awakeUntil && panel.hidden;guide.dataset.state=sleeping?'sleep':state==='sleep'?'relax':state;mood.textContent=sleeping?'Zzz':'';toggle.setAttribute('aria-label',sleeping?'眠っているみどぺんに話しかける':panel.hidden?'みどぺんに話しかける':'みどぺんの行動を見る');paint();syncRoam();}
   refreshMood();
   scheduleBlink();
   setInterval(refreshMood,15000);
@@ -322,34 +491,47 @@ function init() {
   const chats=['こんにちは！今日は何して遊ぶ？','釣りに行くのも、ゲームをするのも楽しいね。','ほかのゲームも見ていってね。'];
   let chatIndex=0;
   function say(text, game) { message.textContent=text; link.hidden=!game; if(game){link.href=game.url;previous=game.url;} else link.removeAttribute('href'); }
-  function update(){progress.textContent=`隠しみどぺん：${found.length} / 3`;}
-  function open(){stopWalk(true);clearTimeout(roamTimer);roamTimer=0;const state=dailyState(currentHour());const wasSleeping=state==='sleep' && Date.now()>=awakeUntil;awakeUntil=Date.now()+60000;panel.hidden=false;toggle.setAttribute('aria-expanded','true');say(wasSleeping?dailyMessage('sleep'):state==='sleep'?'まだ起きているよ。何して遊ぶ？':dailyMessage(state));refreshMood();react(wasSleeping?'surprise':'talk');update();}
-  function close(){clearTimeout(reactionTimer);reaction='';panel.hidden=true;toggle.setAttribute('aria-expanded','false');refreshMood();scheduleRoam();}
-  toggle.addEventListener('click',()=>{if(panel.hidden)open();else close();});
+  function update(){const found=COLLECTION_ITEMS.filter(x=>x.route&&Object.hasOwn(collection,x.id)).length;progress.textContent=`隠しみどぺん：${found} / 3`;renderBook();}
+  function open(){stopWalk(true);clearTimeout(roamTimer);roamTimer=0;const state=dailyState(currentHour());const wasSleeping=state==='sleep' && Date.now()>=awakeUntil;awakeUntil=Date.now()+60000;panel.hidden=false;toggle.setAttribute('aria-expanded','true');refreshVisit();if(!debug)mergeSaved();const greeting=!greeted&&!wasSleeping&&state!=='sleep'?visitGreeting(visit):'';if(greeting)greeted=true;say(wasSleeping?dailyMessage('sleep'):state==='sleep'?'まだ起きているよ。何して遊ぶ？':greeting||dailyMessage(state));refreshMood();react(wasSleeping?'surprise':'talk');update();}
+  function close(){if(clickPlaying)stopWalk(false);clearTimeout(reactionTimer);reaction='';panel.hidden=true;toggle.setAttribute('aria-expanded','false');refreshMood();scheduleRoam();}
+  function playClick(){
+    if(panel.hidden)open();else stopWalk(true);
+    clearTimeout(reactionTimer);reaction='';blinking=false;resetGaze();
+    // Explicit user playback is permitted even when automatic motion is reduced.
+    spriteOverride='';
+    const action=clickChoice({seasons:eligibleSeasons(),unseen:pendingSeasons(),foodReady,restReady:!!dailySheets.rest,last:lastClick,fish:food.fish});
+    lastClick=action;guide.dataset.clickAction=action;
+    if(['surprise','guide','talk'].includes(action)){say('行動素材を準備中だよ。もう一度クリックしてね。');react(action);return;}
+    clickPlaying=true;
+    if(!beginLifeAction(action,true)){clickPlaying=false;say('今は行動を再生できなかったよ。もう一度試してね。');react('surprise');}
+  }
+  toggle.addEventListener('click',playClick);
+  guide.querySelector('[data-action="perform"]').addEventListener('click',playClick);
   guide.querySelector('[data-close]').addEventListener('click',()=>{close();toggle.focus();});
-  guide.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close();toggle.focus();}});
-  guide.querySelector('[data-action="latest"]').addEventListener('click',()=>{const game=latestGame(games);say(game?`新作は「${game.title}」だよ！`:'新作は準備中だよ。',game);react(game?'guide':'talk');});
-  guide.querySelector('[data-action="random"]').addEventListener('click',()=>{const game=randomGame(games,previous);say(game?`今日は「${game.title}」で遊んでみない？`:'ゲームは準備中だよ。',game);react(game?'guide':'talk');});
-  guide.querySelector('[data-action="season"]').addEventListener('click',()=>{say(chatIndex%2===0?chats[Math.floor(chatIndex/2)%chats.length]:seasonMessage(currentMonth()));chatIndex++;react('talk');});
-  document.querySelectorAll('[data-midopen-secret]').forEach(btn=>btn.addEventListener('click',()=>{const old=found.length;found=findSecret(found,btn.dataset.midopenSecret);try{localStorage.setItem('midopen-secrets-v1',JSON.stringify(found));}catch{}open();say(found.length===old?'ここはもう見つけているね！':found.length===3?'全部見つけたね！ありがとう！':'見つかっちゃった！ほかにも隠れているよ。');react('surprise');update();}));
+  guide.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close();toggle.focus();}else if(!panel.hidden&&panel.contains(e.target)&&[' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.key))e.stopPropagation();});
+  guide.querySelector('[data-action="latest"]').addEventListener('click',()=>{if(clickPlaying)stopWalk(false);const game=latestGame(games);say(game?`新作は「${game.title}」だよ！`:'新作は準備中だよ。',game);react(game?'guide':'talk');});
+  guide.querySelector('[data-action="random"]').addEventListener('click',()=>{if(clickPlaying)stopWalk(false);const game=randomGame(games,previous);say(game?`今日は「${game.title}」で遊んでみない？`:'ゲームは準備中だよ。',game);react(game?'guide':'talk');});
+  guide.querySelector('[data-action="season"]').addEventListener('click',()=>{if(clickPlaying)stopWalk(false);say(chatIndex%2===0?chats[Math.floor(chatIndex/2)%chats.length]:seasonMessage(currentMonth()));chatIndex++;react('talk');});
+  document.querySelectorAll('main button[data-midopen-discovery]').forEach(btn=>btn.addEventListener('click',()=>{const item=COLLECTION_ITEMS.find(x=>x.route&&x.id===btn.dataset.midopenDiscovery&&x.route===(location.pathname.replace(/\/$/,'')||'/')&&btn.querySelector('img')?.getAttribute('src')===spritePath(x.asset));if(!item)return;const added=unlock(item.id);const count=COLLECTION_ITEMS.filter(x=>x.route&&Object.hasOwn(collection,x.id)).length;open();say(!added?'ここはもう見つけているね！':count===3?'全部見つけたね！ありがとう！':'見つかっちゃった！ほかにも隠れているよ。');react('surprise');update();}));
   update();
   if(debug){
     const field=name=>debug.querySelector(`[data-debug-field="${name}"]`);
     const status=debug.querySelector('[data-debug-status]'), notice=debug.querySelector('[data-debug-notice]');
     const tell=text=>{notice.textContent=text;};
-    const snapshot=()=>{status.textContent=`空腹: ${Math.round(food.hunger)} / 魚: ${food.fish} / 食事素材: ${foodReady?'準備済み':'未準備'} / 疲労: ${Math.round(life.fatigue)} / 好奇心: ${Math.round(life.curiosity)} / 眠気: ${lifeSleepiness(currentHour())} / 自発行動: ${lifeAction||lastLife||'待機'} / 選択理由: ${lifeReason} / 時間: ${guide.dataset.state} / 月: ${currentMonth()} / 行動: ${walking?(guide.dataset.roamPhase==='return'?'帰り道':'散歩'):roamPause?'見回し':!panel.hidden?'案内':sleeping?'睡眠':lifeAction==='rest'?'休憩':lifeAction==='look'?'見回し':lifeAction==='fish'?'釣り':lifeAction==='eat'?'食事':'待機'} / 表情: ${currentPose()} / 視線: ${gazeSource}:${gaze} / 視線素材: ${gazeReady?'準備済み':'未準備'} / 位置: ${Math.round(offset)}px${roamTarget===null?'':` → ${Math.round(roamTarget)}px`} / 散歩理由: ${roamReason} / 素材: ${assetReady?'準備済み':'未準備'} / OS軽減: ${motion.matches?'ON':'OFF'} / 散歩設定: ${paused?'停止':'有効'}`;};
-    for(const [action,label] of [['life','自発行動を試す'],['rest','休憩を試す'],['fish','釣りを試す'],['eat','食事を試す']]){
+    const snapshot=()=>{status.textContent=`季節素材: ${Object.keys(dailySheets).length}/6 / 季節行動: ${seasonActions(currentMonth()).join(" / ")} / 空腹: ${Math.round(food.hunger)} / 魚: ${food.fish} / 食事素材: ${foodReady?'準備済み':'未準備'} / 疲労: ${Math.round(life.fatigue)} / 好奇心: ${Math.round(life.curiosity)} / 眠気: ${lifeSleepiness(currentHour())} / 自発行動: ${lifeAction||lastLife||'待機'} / 選択理由: ${lifeReason} / 時間: ${guide.dataset.state} / 月: ${currentMonth()} / 行動: ${walking?(guide.dataset.roamPhase==='return'?'帰り道':'散歩'):roamPause?'見回し':!panel.hidden?'案内':sleeping?'睡眠':lifeAction==='rest'?'休憩':lifeAction==='look'?'見回し':lifeAction==='fish'?'釣り':lifeAction==='eat'?'食事':DAILY_LABELS[lifeAction]||'待機'} / 表情: ${currentPose()} / 視線: ${gazeSource}:${gaze} / 視線素材: ${gazeReady?'準備済み':'未準備'} / 位置: ${Math.round(offset)}px${roamTarget===null?'':` → ${Math.round(roamTarget)}px`} / 散歩理由: ${roamReason} / 素材: ${assetReady?'準備済み':'未準備'} / OS軽減: ${motion.matches?'ON':'OFF'} / 散歩設定: ${paused?'停止':'有効'}`;};
+    for(const [action,label] of [['life','自発行動を試す'],['rest','休憩を試す'],['fish','釣りを試す'],['eat','食事を試す'],['season-life','季節の行動を試す'],['winter','雪遊びを試す'],['christmas','クリスマス帽子を試す']]){
       const btn=document.createElement('button');btn.type='button';btn.dataset.debugAction=action;btn.textContent=label;debug.querySelector('.midopen-dev-actions').append(btn);
     }
     const clearOverride=()=>{spriteOverride='';field('sprite').value='';};
     field('time').addEventListener('change',()=>{resetGaze();stopWalk(true);timeOverride=field('time').value;awakeUntil=0;if(!panel.hidden)close();refreshMood();tell('時間帯を変更');snapshot();});
-    field('season').addEventListener('change',()=>{seasonOverride=field('season').value;tell(seasonMessage(currentMonth()));snapshot();});
+    field('season').addEventListener('change',()=>{if(Object.hasOwn(SEASON_DURATION,lifeAction)){stopWalk(false,'季節を変更');scheduleRoam();}seasonOverride=field('season').value;tell(seasonMessage(currentMonth()));snapshot();});
     field('sprite').addEventListener('change',()=>{resetGaze();stopWalk(true);spriteOverride=spriteNames.includes(field('sprite').value)?field('sprite').value:'';paint();syncRoam();tell('表情を変更');snapshot();});
     field('speed').addEventListener('change',()=>{if(walking||roamPause)stopWalk();speed=debugSpeed(field('speed').value);scheduleRoam();tell('手動散歩の速度を変更');snapshot();});
     debug.addEventListener('click',event=>{const action=event.target.closest('[data-debug-action]')?.dataset.debugAction;if(!action)return;
-      if(['life','rest','fish','eat'].includes(action)){
-        stopWalk(action==='fish'||action==='eat');clearOverride();if(!panel.hidden)close();clearTimeout(reactionTimer);reaction='';resetGaze();clearTimeout(roamTimer);roamTimer=0;
-        const started=action==='life'?decideLife(true):beginLifeAction(action,true);
+      if(['life','rest','fish','eat','season-life','winter','christmas'].includes(action)){
+        const requested=action==='season-life'?seasonAction(currentMonth()):action;
+        stopWalk(action==='fish'||action==='eat'||Object.hasOwn(SEASON_DURATION,requested));clearOverride();if(!panel.hidden)close();clearTimeout(reactionTimer);reaction='';resetGaze();clearTimeout(roamTimer);roamTimer=0;
+        const started=action==='life'?decideLife(true):beginLifeAction(requested,true);
         tell(started?(action==='eat'&&foodSample?'試食用の魚で食事を再生（状態変更なし）':'生活行動を開始'):'生活行動不可：素材・睡眠・表示状態・フォーカスを確認');
       }else if(action==='walk'){
         stopWalk();clearOverride();paint();if(!panel.hidden)close();
@@ -362,7 +544,7 @@ function init() {
         if(!gazeEligible()){manualScan=false;tell('見回し不可：睡眠・表示状態・視線素材・案内へのフォーカスを確認してください。');snapshot();return;}
         scanStart=performance.now();scanFirst='left';tickGaze();tell('左→中央→右→中央の見回しを開始');
       }else if(action==='stop'){resetGaze();stopWalk(true);clearTimeout(roamTimer);roamTimer=0;scheduleRoam();tell('定位置へ戻しました');}
-      else if(action==='reset'){resetGaze();clearOverride();timeOverride=seasonOverride='auto';speed=1;field('time').value=field('season').value='auto';field('speed').value='1';awakeUntil=0;stopWalk(true);life=lifeInitial();food=foodInitial();lastLife='';lifeReason='待機';lifeLast=performance.now();clearTimeout(roamTimer);roamTimer=0;if(!panel.hidden)close();clearTimeout(reactionTimer);reaction='';refreshMood();scheduleBlink();tell('通常の状態に戻しました');}
+      else if(action==='reset'){resetGaze();clearOverride();timeOverride=seasonOverride='auto';speed=1;field('time').value=field('season').value='auto';field('speed').value='1';awakeUntil=0;stopWalk(true);life=lifeInitial();food=foodInitial();lastSeasonStart=-Infinity;lastLife='';lifeReason='待機';lifeLast=performance.now();clearTimeout(roamTimer);roamTimer=0;if(!panel.hidden)close();clearTimeout(reactionTimer);reaction='';refreshMood();scheduleBlink();tell('通常の状態に戻しました');}
       else if(['latest','random','season','chat','open'].includes(action)){clearOverride();open();if(action==='season'){say(seasonMessage(currentMonth()));react('talk');}else if(action==='chat'){guide.querySelector('[data-action="season"]').click();}else if(action!=='open'){guide.querySelector(`[data-action="${action}"]`).click();}tell('案内を実行');}
       snapshot();
     });
