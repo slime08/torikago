@@ -17,6 +17,13 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
       <a href="https://www.youtube.com/@%E3%83%88%E3%83%AA%E3%82%AB%E3%82%B4-oAo" rel="noopener noreferrer">みどぺんの動画</a>
     </div>
     <button type="button" data-roam class="midopen-roam" aria-pressed="false">散歩を停止</button>
+    <label class="midopen-auto-label">自動行動 <select data-auto-motion aria-label="みどぺんの自動行動"><option value="auto">自動（OSに従う）</option><option value="on">ON</option><option value="off">OFF</option></select></label>
+    <p class="midopen-auto-status" data-auto-status aria-live="off"></p>
+    <div class="midopen-desktop-settings">
+      <label class="midopen-auto-label">PCの大きさ <select data-mascot-size><option value="52">小（52px）</option><option value="72" selected>中（72px）</option><option value="88">大（88px）</option></select></label>
+      <button type="button" class="midopen-roam" data-mascot-reset>位置を右下に戻す</button>
+      <p class="midopen-auto-status">みどぺんをドラッグして移動できます。短くクリックすると案内・行動を再生します。</p>
+    </div>
     <p class="midopen-progress" data-progress>隠しみどぺん：0 / 3</p>
     <details class="midopen-collection" data-collection>
       <summary data-collection-count>図鑑 0 / 8（0%）</summary>
@@ -25,7 +32,7 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
       <p data-collection-notice class="midopen-book-help"></p>
     </details>
   </section>
-  <button type="button" class="midopen-toggle" aria-controls="midopen-panel" aria-expanded="false" aria-label="みどぺんに話しかける"><img data-sprite src="/images/midopen/neutral.webp" alt="" width="52" height="52" decoding="async" /><canvas data-walk-canvas width="256" height="256" aria-hidden="true" hidden></canvas><span>みどぺん</span><small class="midopen-mood" data-mood aria-hidden="true"></small></button>
+  <button type="button" class="midopen-toggle" aria-controls="midopen-panel" aria-expanded="false" aria-label="みどぺんに話しかける"><img data-sprite src="/images/midopen/neutral.webp" alt="" width="52" height="52" decoding="async" draggable="false" /><canvas data-walk-canvas width="256" height="256" aria-hidden="true" hidden></canvas><span>みどぺん</span><small class="midopen-mood" data-mood aria-hidden="true"></small></button>
 </aside>
 {import.meta.env.DEV && <details data-midopen-dev class="midopen-dev">
   <summary>みどぺん 開発テスト</summary>
@@ -46,17 +53,24 @@ const games = publicWorks.filter(w => w.category === 'game' && w.status === 'rel
   .midopen-toggle,.midopen-panel { pointer-events:auto; }
   .midopen-toggle { display:flex; align-items:center; gap:5px; padding:5px 12px 5px 5px; border:1px solid #b0c9b6; border-radius:32px; background:#fff; color:#24523c; font:inherit; font-size:.85rem; font-weight:700; box-shadow:0 3px 15px #0002; cursor:pointer; }
   .midopen-toggle { transform:translateX(calc(-1 * var(--midopen-offset, 0px))); }
-  .midopen-toggle canvas { display:block; width:52px; height:52px; flex:none; }
+  .midopen-toggle canvas { display:block; width:var(--midopen-size,52px); height:var(--midopen-size,52px); flex:none; }
   .midopen-roam { border:1px solid #c4d8c9; border-radius:8px; color:#24523c; background:#edf5ee; font:inherit; min-height:44px; padding:6px 12px; cursor:pointer; margin-top:10px; }
-  .midopen-toggle img { object-fit:contain; transform-origin:bottom center; }
+  .midopen-auto-label { display:flex; gap:8px; align-items:center; margin-top:8px; font-size:.8rem; }
+  .midopen-auto-label select { font:inherit; min-height:40px; max-width:100%; border:1px solid #c4d8c9; border-radius:6px; background:#edf5ee; color:#24523c; }
+  .midopen-panel .midopen-auto-status { font-size:.75rem; margin:4px 0; color:#496554; }
+  .midopen-toggle img { width:var(--midopen-size,52px); height:var(--midopen-size,52px); flex:none; object-fit:contain; transform-origin:bottom center; }
   .midopen-mood { font-size:.72rem; color:#496554; white-space:nowrap; }
   .midopen-mood:empty { display:none; }
-  @media(prefers-reduced-motion:no-preference) {
-    .midopen-guide[data-state="active"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
-    .midopen-guide[data-state="sleep"] .midopen-toggle img { animation:midopen-doze 4s ease-in-out infinite; }
-    .midopen-guide[data-state="relax"] .midopen-toggle img { animation:midopen-breathe 5s ease-in-out infinite; }
-    .midopen-guide[data-state="morning"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
-  }
+  .midopen-guide[data-auto-enabled="true"][data-state="active"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
+  .midopen-guide[data-auto-enabled="true"][data-state="sleep"] .midopen-toggle img { animation:midopen-doze 4s ease-in-out infinite; }
+  .midopen-guide[data-auto-enabled="true"][data-state="relax"] .midopen-toggle img { animation:midopen-breathe 5s ease-in-out infinite; }
+  .midopen-guide[data-auto-enabled="true"][data-state="morning"] .midopen-toggle img { animation:midopen-breathe 3s ease-in-out infinite; }
+  .midopen-desktop-settings { display:none; }
+  .midopen-guide[data-desktop="true"] { width:max-content; }
+  .midopen-guide[data-desktop="true"] .midopen-desktop-settings { display:block; }
+  .midopen-guide[data-desktop="true"] .midopen-panel { position:fixed; box-sizing:border-box; }
+  .midopen-guide[data-desktop="true"] .midopen-toggle { cursor:grab; user-select:none; }
+  .midopen-guide[data-dragging="true"] .midopen-toggle { cursor:grabbing; }
   @keyframes midopen-breathe { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(1.035); } }
   @keyframes midopen-doze { 0%,100% { transform:rotate(-9deg) scaleY(.96); } 50% { transform:rotate(-6deg) scaleY(.99); } }
 

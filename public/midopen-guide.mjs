@@ -236,6 +236,20 @@ export function visitGreeting(visit){
   if(visit.kind==='return')return 'おかえり！今日も一緒に遊ぼう。';
   return 'また会えたね！何して遊ぶ？';
 }
+// Independent mascot preference; inherit an explicit HOME ON only if no choice exists yet.
+export function autoMode(saved,home){return ['auto','on','off'].includes(saved)?saved:home==='on'?'on':'auto';}
+export function autoMotionAllowed(mode,reduced){return mode==='on'||(mode==='auto'&&!reduced);}
+export function autoBlock({sleeping,hidden,override,open,enabled,hovered,focused}){
+  return sleeping?'sleep':hidden?'hidden':override?'override':open?'panel':!enabled?'motion-setting':hovered?'hover':focused?'keyboard-focus':'';
+}
+export function mascotSize(value){return [52,72,88].includes(Number(value))?Number(value):72;}
+export function mascotAnchor(value){return value&&Number.isFinite(value.x)&&Number.isFinite(value.y)?{x:Math.min(1,Math.max(0,value.x)),y:Math.min(1,Math.max(0,value.y))}:{x:1,y:1};}
+export function mascotPlacement(anchor,w,h,bw,bh){
+  const a=mascotAnchor(anchor),pad=14,dx=Math.max(0,w-bw-2*pad),dy=Math.max(0,h-bh-2*pad);
+  return {left:pad+dx*a.x,top:pad+dy*a.y,dx,dy};
+}
+export function mascotDragAnchor(left,top,w,h,bw,bh){const p=mascotPlacement(null,w,h,bw,bh);return mascotAnchor({x:p.dx?(left-14)/p.dx:1,y:p.dy?(top-14)/p.dy:1});}
+export function mascotWalkSign(left,right,w){return left-14>=Math.min(180,w-right-14)?1:-1;}
 function init() {
   const guide=document.querySelector('.midopen-guide'); if(!guide)return;
   // Only Astro dev renders this control. No persistent overrides or public URL flags.
@@ -284,10 +298,59 @@ function init() {
   const mood=guide.querySelector('[data-mood]');
   const sprite=toggle.querySelector('[data-sprite]');
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const autoKey='midopen-auto-motion-v11',homeKey='torikago.home.walk.preference.v2';
+  const autoControl=guide.querySelector('[data-auto-motion]'),autoStatus=guide.querySelector('[data-auto-status]');
+  let autoPreference='auto';
+  try{autoPreference=autoMode(localStorage.getItem(autoKey),localStorage.getItem(homeKey));}catch{}
+  const autoEnabled=()=>autoMotionAllowed(autoPreference,motion.matches);
+  const sizeControl=guide.querySelector('[data-mascot-size]'),resetPosition=guide.querySelector('[data-mascot-reset]');
+  const desktopMedia=window.matchMedia('(min-width: 768px) and (pointer: fine)');
+  const positionKey='midopen-position-v11',sizeKey='midopen-size-v11';
+  let desktopSize=72,anchor={x:1,y:1},drag=null,dragging=false,suppressClick=false,walkSign=1;
+  try{desktopSize=mascotSize(localStorage.getItem(sizeKey));anchor=mascotAnchor(JSON.parse(localStorage.getItem(positionKey)||'null'));}catch{}
+  const isDesktop=()=>desktopMedia.matches;
+  function savePosition(){if(!debug)try{localStorage.setItem(positionKey,JSON.stringify(anchor));localStorage.setItem(sizeKey,String(desktopSize));}catch{}}
+  function placePanel(){
+    if(!isDesktop()||panel.hidden)return;
+    const r=toggle.getBoundingClientRect(),w=document.documentElement.clientWidth,h=document.documentElement.clientHeight;
+    const above=Math.max(0,r.top-24),below=Math.max(0,h-r.bottom-24),up=above>=below;
+    panel.style.left=Math.max(14,Math.min(w-panel.offsetWidth-14,r.right-panel.offsetWidth))+'px';
+    panel.style.maxHeight=Math.min(440,h*.62,up?above:below)+'px';
+    panel.style.top=up?'auto':(r.bottom+10)+'px';panel.style.bottom=up?(h-r.top+10)+'px':'auto';
+  }
+  function applyPlacement(){
+    const desktop=isDesktop();guide.dataset.desktop=String(desktop);guide.style.setProperty('--midopen-size',`${desktop?desktopSize:52}px`);sizeControl.value=String(desktopSize);
+    if(!desktop){for(const k of ['left','top','right','bottom'])guide.style.removeProperty(k);for(const k of ['left','top','bottom','max-height'])panel.style.removeProperty(k);walkSign=1;return;}
+    const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,r=toggle.getBoundingClientRect(),p=mascotPlacement(anchor,w,h,r.width,r.height);
+    guide.style.left=p.left+'px';guide.style.top=p.top+'px';guide.style.right='auto';guide.style.bottom='auto';
+    walkSign=mascotWalkSign(p.left,p.left+r.width,w);placePanel();
+  }
+  function clearRoamDeadline(){clearTimeout(roamTimer);roamTimer=0;}
+  function resetPlacement(){stopWalk(true);clearRoamDeadline();anchor={x:1,y:1};applyPlacement();savePosition();scheduleRoam();}
+  function resizePlacement(){stopWalk(true);clearRoamDeadline();drag=null;dragging=false;guide.dataset.dragging='false';applyPlacement();scheduleRoam();}
+  sizeControl.addEventListener('change',()=>{desktopSize=mascotSize(sizeControl.value);resizePlacement();savePosition();});
+  resetPosition.addEventListener('click',resetPlacement);
+  toggle.addEventListener('dragstart',e=>e.preventDefault());
+  toggle.addEventListener('pointerdown',e=>{suppressClick=false;if(!isDesktop()||e.pointerType!=='mouse'||e.button!==0)return;const r=toggle.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};});
+  window.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!dragging){if(Math.hypot(dx,dy)<6)return;dragging=true;suppressClick=true;guide.dataset.dragging='true';stopWalk(true);clearRoamDeadline();try{toggle.setPointerCapture(e.pointerId);}catch{}}
+    const r=toggle.getBoundingClientRect();anchor=mascotDragAnchor(drag.left+dx,drag.top+dy,document.documentElement.clientWidth,document.documentElement.clientHeight,r.width,r.height);applyPlacement();e.preventDefault();
+  },{passive:false});
+  function endDrag(e){if(!drag||drag.id!==e.pointerId)return;drag=null;if(!dragging)return;dragging=false;guide.dataset.dragging='false';savePosition();hovered=toggle.matches(':hover');scheduleRoam();}
+  window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+  window.addEventListener('blur',()=>{if(dragging){dragging=false;guide.dataset.dragging='false';savePosition();}drag=null;});
+  toggle.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppressClick=false;}},{capture:true});
+  // Pointer focus can remain on a button indefinitely after a click. Only keyboard focus blocks idle motion.
+  let pointerInput=false;
+  document.addEventListener('pointerdown',()=>{pointerInput=true;},{capture:true,passive:true});
+  document.addEventListener('keydown',e=>{if(e.key==='Tab')pointerInput=false;},{capture:true});
+  const keyboardFocused=()=>!pointerInput&&guide.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible');
   let reaction='', reactionTimer, blinkTimer, blinking=false, blinkEnd;
   let sleeping=false;
   let gaze='center',gazeSource='idle',gazeReady=false, pointer=null,scanStart=null,scanFirst='left',manualScan=false;
-  const gazeEligible=()=>gazeAllowed({sleeping,open:!panel.hidden,walking,hidden:document.hidden,reduced:motion.matches&&!manualScan&&!(roamPause&&manualWalk)&&!(lifeAction==='look'&&lifeManual),focused:guide.contains(document.activeElement),override:!!spriteOverride,ready:gazeReady});
+  const gazeEligible=()=>gazeAllowed({sleeping,open:!panel.hidden,walking,hidden:document.hidden,reduced:!autoEnabled()&&!manualScan&&!(roamPause&&manualWalk)&&!(lifeAction==='look'&&lifeManual),focused:keyboardFocused(),override:!!spriteOverride,ready:gazeReady});
   function resetGaze(){pointer=null;scanStart=null;manualScan=false;gaze='center';gazeSource='idle';paint();}
   function tickGaze(){
     const now=performance.now();let direction='center',source='idle';
@@ -331,8 +394,16 @@ function init() {
   const setRoamReason=value=>{roamReason=value;guide.dataset.roamReason=value;};
   const sheets={};
   const width=()=>document.documentElement.clientWidth;
-  const allowed=()=>assetReady&&!spriteOverride&&roamAllowed({sleeping,open:!panel.hidden,hidden:document.hidden,reduced:motion.matches&&!manualWalk,paused:paused&&!manualWalk,focused:guide.contains(document.activeElement),hovered,width:width()});
-  const lifeAllowed=(manual=false)=>!sleeping&&!document.hidden&&!spriteOverride&&(clickPlaying|| (panel.hidden&&(!motion.matches||manual)&&!hovered&&!guide.contains(document.activeElement)));
+  const allowed=()=>assetReady&&!spriteOverride&&roamAllowed({sleeping,open:!panel.hidden,hidden:document.hidden,reduced:!autoEnabled()&&!manualWalk,paused:paused&&!manualWalk,focused:keyboardFocused(),hovered:hovered||dragging,width:width()});
+  const blockReason=(manual=false)=>autoBlock({sleeping,hidden:document.hidden,override:!!spriteOverride,open:!panel.hidden,enabled:autoEnabled()||manual,hovered:hovered||dragging,focused:keyboardFocused()});
+  const lifeAllowed=(manual=false)=>!sleeping&&!document.hidden&&!spriteOverride&&(clickPlaying||!blockReason(manual));
+  function showAutoStatus(){
+    const reason=blockReason();
+    guide.dataset.autoMode=autoPreference;guide.dataset.autoEnabled=String(autoEnabled());guide.dataset.autoBlock=reason||'none';
+    guide.dataset.autoTimer=roamTimer?'scheduled':'idle';
+    autoControl.value=autoPreference;
+    autoStatus.textContent=autoEnabled()?'自動行動：有効（案内を閉じると再開）':autoPreference==='off'?'自動行動：停止中':'自動行動：OSの軽減設定で停止中（ONで再生）';
+  }
   function tickLife(){
     const now=performance.now(),dt=(now-lifeLast)/1000;lifeLast=now;
     syncSeasonClock();if(!document.hidden&&!sleeping&&unseenSeason()&&timeOverride==='auto'&&seasonOverride==='auto'){seasonElapsed=Math.min(SEASON_FIRST_MS,seasonElapsed+Math.max(0,Math.min(2,dt))*1000);saveSeasonClock();}
@@ -353,7 +424,7 @@ function init() {
     const action=(!manual&&firstSeason({month:currentMonth(),ready:eligibleSeasons(),home:offset===0,unseen:pendingSeasons(),elapsed:seasonElapsed}))||foodChoice(food,{ready:foodReady,home:offset===0,fatigue:life.fatigue,sleepiness:lifeSleepiness(currentHour())})||seasonChoice({month:currentMonth(),ready:eligibleSeasons(),home:offset===0,fatigue:life.fatigue,curiosity:life.curiosity,sleepiness:lifeSleepiness(currentHour()),elapsed:performance.now()-lastSeasonStart})||lifeChoose({...life,sleepiness:lifeSleepiness(currentHour()),canWalk,canLook:gazeReady,away:offset>0,last:lastLife});
     lastLife=action;lifeReason=({walk:'散歩を選択',look:'周囲に興味',rest:'休憩を選択',fish:'お腹が空いたので釣り',eat:'釣った魚を食べる'})[action]||DAILY_LABELS[action];
     if(action==='walk'){const started=startWalk(offset>0);if(!started){manualWalk=false;scheduleRoam(true);}return started;}
-    manualWalk=false;return beginLifeAction(action,manual);
+    manualWalk=false;const started=beginLifeAction(action,manual);if(!started)scheduleRoam(true);return started;
   }
     function beginLifeAction(action,manual=false){
     if(!lifeAllowed(manual)||walking||roamPause||lifeAction)return false;
@@ -390,7 +461,7 @@ function init() {
     lifeTimer=setTimeout(()=>{tickLife();const completed=lifeAllowed(manual);if(isFood&&completed)food=foodComplete(food,action,foodSample);cancelLifeAction();paint();scheduleRoam();},isFood?FOOD_DURATION[action]:isSeason?SEASON_DURATION[action]:action==='rest'?LIFE_REST_MS:LIFE_LOOK_MS);
     return true;
   }
-  function setOffset(v){offset=v;toggle.style.setProperty('--midopen-offset',String(v)+'px');}
+  function setOffset(v){offset=v;toggle.style.setProperty('--midopen-offset',String(v*walkSign)+'px');}
   function syncRoamControl(){roamControl.textContent=paused?'散歩を再開':'散歩を停止';roamControl.setAttribute('aria-pressed',String(paused));}
   function stopWalk(home=false,reason='停止'){
     tickLife();cancelLifeAction();cancelAnimationFrame(walkId);clearTimeout(pauseId);pauseId=0;
@@ -414,7 +485,7 @@ function init() {
   }
   function scheduleRoam(retry=false){
     // Do not reset an existing deadline on periodic mood refresh or focusout.
-    if(roamTimer||!lifeAllowed()||walking||roamPause||lifeAction)return;
+    if(roamTimer||!lifeAllowed()||walking||roamPause||lifeAction||manualScan)return;
     const priority=pendingSeasons().length>0&&offset===0&&timeOverride==='auto'&&seasonOverride==='auto';
     const delay=priority?Math.max(1000,SEASON_FIRST_MS-seasonElapsed+500):retry===true?3500+Math.random()*2000:14000+Math.random()*10000;
     roamTimer=setTimeout(()=>{roamTimer=0;decideLife();},delay);
@@ -422,7 +493,7 @@ function init() {
   // Sample the whole route before starting, then re-check it as the page changes.
   // Decorative canvases must not be mistaken for interactive game canvases.
   function blocked(next){
-    const r=toggle.getBoundingClientRect(),dx=offset-next;
+    const r=toggle.getBoundingClientRect(),dx=(offset-next)*walkSign;
     const selectors='a[href],button,input,select,textarea,summary,[role="button"],[contenteditable="true"],iframe,canvas:not([aria-hidden="true"])';
     if(r.left+dx<0||r.right+dx>width())return true;
     for(const x of [r.left+5,r.left+r.width/2,r.right-5])for(const y of [r.top+5,r.top+r.height/2,r.bottom-5]){
@@ -437,7 +508,7 @@ function init() {
     const limit=roamLimit(width()),target=returnHome?roamReturnTarget(offset,limit,blocked):roamRoute(offset,limit,blocked);
     if(target===null){manualWalk=false;setRoamReason(returnHome?'帰路に障害物を検出':'安全な経路不足（105px未満）');scheduleRoam(true);return false;}
     clearTimeout(roamTimer);roamTimer=0;
-    const from=offset,direction=target>from?'left':'right';let start=null;
+    const from=offset,direction=(target-from)*walkSign>0?'left':'right';let start=null;
     walking=true;roamTarget=target;guide.dataset.roamPhase=target<from?'return':'outward';setRoamReason(target<from?'定位置へ復帰中':'散歩中');resetGaze();guide.dataset.walking='true';sprite.hidden=true;walkCanvas.hidden=false;
     function frame(now){
       if(!allowed()){stopWalk(false,'操作・表示状態により停止');scheduleRoam();return;}
@@ -455,14 +526,14 @@ function init() {
   // Independent loading: a missing seasonal asset never disables fishing or normal rest.
   if(walkContext)for(const action of Object.keys(DAILY_LABELS)){const im=new Image();im.onload=()=>{if(im.naturalWidth===1024&&im.naturalHeight===512){dailySheets[action]=im;if(pendingSeasons().includes(action)&&roamTimer){clearTimeout(roamTimer);roamTimer=0;}scheduleRoam();}};im.src='/images/midopen/life_'+action+'_v1.webp';}
   syncRoamControl();roamControl.addEventListener('click',()=>{paused=!paused;try{localStorage.setItem('midopen-roam-paused',paused?'1':'0');}catch{}syncRoamControl();stopWalk(paused);scheduleRoam();});
-  toggle.addEventListener('pointerenter',()=>{hovered=true;if(clickPlaying)return;stopWalk(false,'マウスが重なったため停止');clearTimeout(roamTimer);roamTimer=0;});toggle.addEventListener('pointerleave',()=>{hovered=false;scheduleRoam();});
-  guide.addEventListener('focusin',()=>{if(clickPlaying)return;stopWalk(false,'案内へのフォーカスで停止');clearTimeout(roamTimer);roamTimer=0;});guide.addEventListener('focusout',()=>setTimeout(scheduleRoam,0));
+  toggle.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;hovered=true;if(clickPlaying)return;stopWalk(false,'マウスが重なったため停止');clearTimeout(roamTimer);roamTimer=0;});toggle.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hovered=false;scheduleRoam();}});window.addEventListener('blur',()=>{hovered=false;scheduleRoam();});
+  guide.addEventListener('focusin',()=>{if(clickPlaying||(!keyboardFocused()&&panel.hidden))return;stopWalk(false,'案内へのフォーカスで停止');clearTimeout(roamTimer);roamTimer=0;});guide.addEventListener('focusout',()=>setTimeout(scheduleRoam,0));
   function syncRoam(){
     if(!lifeAllowed(lifeManual||manualWalk||manualScan)||((walking||roamPause)&&!allowed())){
-      stopWalk(motion.matches||width()<768||sleeping||paused);clearTimeout(roamTimer);roamTimer=0;
+      stopWalk(!autoEnabled()||width()<768||sleeping||paused);clearTimeout(roamTimer);roamTimer=0;
     }else if(!walking&&!roamPause&&!lifeAction&&!roamTimer)scheduleRoam();
   }
-  window.addEventListener('resize',()=>{stopWalk(true);clearTimeout(roamTimer);roamTimer=0;scheduleRoam();});motion.addEventListener('change',()=>{stopWalk(true);clearTimeout(roamTimer);roamTimer=0;scheduleRoam();});document.addEventListener('visibilitychange',()=>{lifeLast=performance.now();stopWalk();clearTimeout(roamTimer);roamTimer=0;scheduleRoam();});
+  window.addEventListener('resize',resizePlacement);desktopMedia.addEventListener('change',resizePlacement);motion.addEventListener('change',()=>{stopWalk(true);clearTimeout(roamTimer);roamTimer=0;scheduleRoam();});document.addEventListener('visibilitychange',()=>{lifeLast=performance.now();stopWalk();clearTimeout(roamTimer);roamTimer=0;scheduleRoam();});
 
   function currentPose(){if(lifeAction==='rest'&&!spriteOverride&&!sleeping&&!reaction&&gazeSource!=='pointer'&&Math.floor((performance.now()-lifeStarted)/2000)%2===0)return 'blink';return gazePose({sleeping,reaction,blinking,override:spriteOverride,gaze,allowed:gazeEligible()});}
   function paint(){const url=spritePath(currentPose());if(sprite.getAttribute('src')!==url)sprite.setAttribute('src',url);}
@@ -473,17 +544,23 @@ function init() {
   motion.addEventListener('change',resetGaze);
   document.addEventListener('visibilitychange',resetGaze);
   setInterval(tickGaze,120);
-  setInterval(tickLife,500);
+  // Recover when a blocker disappears, even if a browser does not dispatch focusout/pointerleave.
+  setInterval(()=>{tickLife();if(!walking&&!roamPause&&!lifeAction&&!manualScan)scheduleRoam();showAutoStatus();},500);
+  function changeAuto(){stopWalk(true);clearTimeout(roamTimer);roamTimer=0;showAutoStatus();scheduleRoam();scheduleBlink();}
+  autoControl.addEventListener('change',()=>{autoPreference=autoMode(autoControl.value,null);if(!debug)try{localStorage.setItem(autoKey,autoPreference);}catch{}changeAuto();});
+  window.addEventListener('storage',e=>{if(!debug&&(e.key===autoKey||e.key===homeKey||e.key===null)){let next='auto';try{next=autoMode(localStorage.getItem(autoKey),localStorage.getItem(homeKey));}catch{}if(next!==autoPreference){autoPreference=next;changeAuto();}}});
+  showAutoStatus();
+  document.getElementById('homeWalkPreference')?.addEventListener('change',()=>{if(debug)return;let next=autoPreference;try{next=autoMode(localStorage.getItem(autoKey),localStorage.getItem(homeKey));}catch{}if(next!==autoPreference){autoPreference=next;changeAuto();}});
   // Warm the small reaction assets.
   for(const name of ['blink','talk','surprise','guide']) { const img=new Image(); img.src=spritePath(name); }
   sprite.addEventListener('error',()=>{if(sprite.getAttribute('src')!=='/midopen-front.png')sprite.setAttribute('src','/midopen-front.png');});
   function react(name){resetGaze();clearTimeout(reactionTimer);reaction=name;blinking=false;paint();reactionTimer=setTimeout(()=>{reaction='';paint();},1400);}
-  function scheduleBlink(){clearTimeout(blinkTimer);clearTimeout(blinkEnd);blinking=false;paint();if(document.hidden||motion.matches)return;blinkTimer=setTimeout(()=>{if(!sleeping&&!reaction&&!document.hidden){blinking=true;paint();blinkEnd=setTimeout(()=>{blinking=false;paint();},150);}scheduleNext();},3500+Math.random()*3000);}
+  function scheduleBlink(){clearTimeout(blinkTimer);clearTimeout(blinkEnd);blinking=false;paint();if(document.hidden||!autoEnabled())return;blinkTimer=setTimeout(()=>{if(!sleeping&&!reaction&&!document.hidden){blinking=true;paint();blinkEnd=setTimeout(()=>{blinking=false;paint();},150);}scheduleNext();},3500+Math.random()*3000);}
   function scheduleNext(){blinkTimer=setTimeout(()=>scheduleBlink(),200);}
   motion.addEventListener('change',scheduleBlink);
   document.addEventListener('visibilitychange',scheduleBlink);
 
-  function refreshMood(){const state=dailyState(currentHour());sleeping=state==='sleep' && Date.now()>=awakeUntil && panel.hidden;guide.dataset.state=sleeping?'sleep':state==='sleep'?'relax':state;mood.textContent=sleeping?'Zzz':'';toggle.setAttribute('aria-label',sleeping?'眠っているみどぺんに話しかける':panel.hidden?'みどぺんに話しかける':'みどぺんの行動を見る');paint();syncRoam();}
+  function refreshMood(){const state=dailyState(currentHour());sleeping=state==='sleep' && Date.now()>=awakeUntil && panel.hidden;guide.dataset.state=sleeping?'sleep':state==='sleep'?'relax':state;mood.textContent=sleeping?'Zzz':'';toggle.setAttribute('aria-label',sleeping?'眠っているみどぺんに話しかける':panel.hidden?'みどぺんに話しかける':'みどぺんの行動を見る');paint();if(offset===0&&!dragging)applyPlacement();syncRoam();}
   refreshMood();
   scheduleBlink();
   setInterval(refreshMood,15000);
@@ -491,8 +568,8 @@ function init() {
   const chats=['こんにちは！今日は何して遊ぶ？','釣りに行くのも、ゲームをするのも楽しいね。','ほかのゲームも見ていってね。'];
   let chatIndex=0;
   function say(text, game) { message.textContent=text; link.hidden=!game; if(game){link.href=game.url;previous=game.url;} else link.removeAttribute('href'); }
-  function update(){const found=COLLECTION_ITEMS.filter(x=>x.route&&Object.hasOwn(collection,x.id)).length;progress.textContent=`隠しみどぺん：${found} / 3`;renderBook();}
-  function open(){stopWalk(true);clearTimeout(roamTimer);roamTimer=0;const state=dailyState(currentHour());const wasSleeping=state==='sleep' && Date.now()>=awakeUntil;awakeUntil=Date.now()+60000;panel.hidden=false;toggle.setAttribute('aria-expanded','true');refreshVisit();if(!debug)mergeSaved();const greeting=!greeted&&!wasSleeping&&state!=='sleep'?visitGreeting(visit):'';if(greeting)greeted=true;say(wasSleeping?dailyMessage('sleep'):state==='sleep'?'まだ起きているよ。何して遊ぶ？':greeting||dailyMessage(state));refreshMood();react(wasSleeping?'surprise':'talk');update();}
+  function update(){placePanel();const found=COLLECTION_ITEMS.filter(x=>x.route&&Object.hasOwn(collection,x.id)).length;progress.textContent=`隠しみどぺん：${found} / 3`;renderBook();}
+  function open(){stopWalk(true);clearTimeout(roamTimer);roamTimer=0;const state=dailyState(currentHour());const wasSleeping=state==='sleep' && Date.now()>=awakeUntil;awakeUntil=Date.now()+60000;panel.hidden=false;toggle.setAttribute('aria-expanded','true');placePanel();refreshVisit();if(!debug)mergeSaved();const greeting=!greeted&&!wasSleeping&&state!=='sleep'?visitGreeting(visit):'';if(greeting)greeted=true;say(wasSleeping?dailyMessage('sleep'):state==='sleep'?'まだ起きているよ。何して遊ぶ？':greeting||dailyMessage(state));refreshMood();react(wasSleeping?'surprise':'talk');update();}
   function close(){if(clickPlaying)stopWalk(false);clearTimeout(reactionTimer);reaction='';panel.hidden=true;toggle.setAttribute('aria-expanded','false');refreshMood();scheduleRoam();}
   function playClick(){
     if(panel.hidden)open();else stopWalk(true);
@@ -507,7 +584,7 @@ function init() {
   }
   toggle.addEventListener('click',playClick);
   guide.querySelector('[data-action="perform"]').addEventListener('click',playClick);
-  guide.querySelector('[data-close]').addEventListener('click',()=>{close();toggle.focus();});
+  guide.querySelector('[data-close]').addEventListener('click',()=>{close();if(!pointerInput)toggle.focus();else {document.activeElement?.blur?.();scheduleRoam();}});
   guide.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();close();toggle.focus();}else if(!panel.hidden&&panel.contains(e.target)&&[' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End'].includes(e.key))e.stopPropagation();});
   guide.querySelector('[data-action="latest"]').addEventListener('click',()=>{if(clickPlaying)stopWalk(false);const game=latestGame(games);say(game?`新作は「${game.title}」だよ！`:'新作は準備中だよ。',game);react(game?'guide':'talk');});
   guide.querySelector('[data-action="random"]').addEventListener('click',()=>{if(clickPlaying)stopWalk(false);const game=randomGame(games,previous);say(game?`今日は「${game.title}」で遊んでみない？`:'ゲームは準備中だよ。',game);react(game?'guide':'talk');});
@@ -537,7 +614,7 @@ function init() {
         stopWalk();clearOverride();paint();if(!panel.hidden)close();
         clearTimeout(roamTimer);roamTimer=0;
         if(sleeping){tell('睡眠中です。時間帯を昼に変更してください。');snapshot();return;}
-        if(!assetReady||width()<768||document.hidden||hovered||guide.contains(document.activeElement)){tell('散歩不可：素材、画面幅768px以上、表示状態、案内へのフォーカスを確認してください。');snapshot();return;}
+        if(!assetReady||width()<768||document.hidden||hovered||dragging||keyboardFocused()){tell('散歩不可：素材、画面幅768px以上、表示状態、案内へのフォーカスを確認してください。');snapshot();return;}
         manualWalk=true;const started=startWalk();tell(started?'手動散歩を開始（往路・見回し・帰路のみOS軽減と散歩停止設定を無視）':'散歩不可：'+roamReason+'。別のスクロール位置で試してください。');
       }else if(action==='scan'){
         stopWalk();clearOverride();if(!panel.hidden)close();clearTimeout(reactionTimer);reaction='';resetGaze();manualScan=true;

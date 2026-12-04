@@ -225,3 +225,21 @@ let samples10=new Set();for(let i=0;i<100;i++){const action=clickChoice({...clic
 for(const last of ['christmas','winter','rest','fish','eat'])for(let i=0;i<100;i++)eq10(clickChoice({...click8,seasons:dec,unseen:[],last},()=>i/100)!==last,true);
 eq10(collectionUnlock(both10,'season-winter','2026-12-05'),both10);
 console.log(`PASS: overlapping December seasons and discovery (${c10} checks)`);
+
+import {autoMode,autoMotionAllowed,autoBlock} from '../public/midopen-guide.mjs';
+let c11=0;const eq11=(a,b)=>{assert.equal(a,b);c11++;};
+for(const reduced of [true,false])for(const home of ['on','off','auto',null])for(const saved of ['on','off','auto',null,'bad']){const expected=['on','off','auto'].includes(saved)?saved:home==='on'?'on':'auto';eq11(autoMode(saved,home),expected);eq11(autoMotionAllowed(expected,reduced),expected==='on'||(expected==='auto'&&!reduced));}
+const idle11={sleeping:false,hidden:false,override:false,open:false,enabled:true,hovered:false,focused:false};eq11(autoBlock(idle11),'');
+for(const [key,reason] of Object.entries({sleeping:'sleep',hidden:'hidden',override:'override',open:'panel',enabled:'motion-setting',hovered:'hover',focused:'keyboard-focus'}))eq11(autoBlock({...idle11,[key]:key==='enabled'?false:true}),reason);
+console.log(`PASS: auto action preference and blockers (${c11} checks)`);
+
+import {mascotSize,mascotAnchor,mascotPlacement,mascotDragAnchor,mascotWalkSign} from '../public/midopen-guide.mjs';
+let posChecks=0;const posEq=(a,b)=>{assert.deepEqual(a,b);posChecks++;};
+for(const v of [52,72,88]){posEq(mascotSize(v),v);posEq(mascotSize(String(v)),v);}
+for(const v of [null,undefined,0,999,'bad'])posEq(mascotSize(v),72);
+posEq(mascotAnchor({x:-1,y:2}),{x:0,y:1});posEq(mascotAnchor({x:NaN,y:1}),{x:1,y:1});
+posEq(mascotPlacement({x:1,y:1},1280,900,150,84),{left:1116,top:802,dx:1102,dy:788});
+posEq(mascotDragAnchor(-100,10000,1280,900,150,84),{x:0,y:1});
+posEq(mascotWalkSign(14,164,1280),-1);posEq(mascotWalkSign(1116,1266,1280),1);
+for(const w of [768,1280,1920])for(const h of [500,900])for(const x of [0,.5,1])for(const y of [0,.5,1]){const p=mascotPlacement({x,y},w,h,150,84);posEq(p.left>=14&&p.top>=14&&p.left+150<=w-14&&p.top+84<=h-14,true);posEq(mascotDragAnchor(p.left,p.top,w,h,150,84),{x,y});}
+console.log(`PASS: mascot size and position (${posChecks} checks)`);
