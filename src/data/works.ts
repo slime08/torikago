@@ -126,6 +126,29 @@ export const works: Work[] = [
     "dateProvisional": true
   },
   {
+    "id": "momotaro",
+    "thumbnail": "/images/works/momotaro.webp",
+    "genre": "物理演算アクション",
+    "devices": "PC推奨・スマホ未検証",
+    "category": "game",
+    "title": "桃太郎紙人形アクション",
+    "url": "/games/momotaro/",
+    "description": "色鉛筆で描かれた紙人形たちが織りなす、昔話「桃太郎」のアクションゲーム。剣を自由に振り回し、犬・猿・雉と協力して鬼ヶ島を目指そう。物理演算を利用した独特の剣操作で、敵ごとに異なる攻略を楽しめます。",
+    "tags": [
+      "Godot"
+    ],
+    "features": [
+      "全9章の紙人形劇と5種類の敵との戦闘",
+      "ドラッグやクランクによる剣操作",
+      "通常・激ムズの2難易度"
+    ],
+    "visible": true,
+    "status": "released",
+    "publishedAt": "2026-12-06",
+    "announce": true,
+    "dateProvisional": false
+  },
+  {
     "id": "ocr-whisper",
     "category": "tool",
     "title": "OCR_Whisper_LMStudio",
