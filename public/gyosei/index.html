@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>行政書士 過去問ドリル v2.162 UI修正02</title>
+<title>行政書士 過去問ドリル v2.163 UI修正02</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -209,6 +209,18 @@
   .subject-help { font-size:12px; color:#6b7686; margin-top:4px; }
   .subject-help .trend-up, .subject-help .trend-down, .subject-help .trend-flat { font-size:12px; }
   @media(max-width:560px) { .stats-hero { grid-template-columns:1fr 1fr; } .stats-hero .num { font-size:24px; } }
+  .sp-entry-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .sp-entry-grid label { display:block; font-weight:700; }
+  .sp-entry-grid input, #sp-written, #sp-review-note { font:inherit; width:100%; min-width:0; border:1px solid #9fb0c3; border-radius:8px; padding:10px; background:#fff; color:#1c2430; }
+  #sp-written, #sp-review-note { resize:vertical; line-height:1.65; }
+  .sp-entry-grid input[aria-invalid="true"] { border:2px solid #c03232; }
+  .sp-mark { padding:8px; border-radius:8px; margin:6px 0; overflow-wrap:anywhere; }
+  .sp-mark.good { background:#e5f6ec; color:#145c39; }
+  .sp-mark.bad { background:#fdecec; color:#a02c2c; }
+  .sp-own { white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 12px; }
+  .sp-self-partial.active-partial { background:#fff2d6; border-color:#ce9a34; color:#835700; font-weight:700; }
+  #sp-entry-error { color:#a02c2c; margin-top:6px; }
+  #sp-self-wrap .btnrow button { padding:10px 4px; font-size:14px; min-width:0; }
 </style>
 </head>
 <body>
@@ -290,7 +302,7 @@
 
     <div class="card">
       <div style="font-weight:700;">多肢選択・記述式</div>
-      <div class="muted">多肢選択24問・記述式24問は、下のタブ「多肢・記述」から閲覧・自己採点できます。</div>
+      <div class="muted">多肢選択24問・記述式24問は、下のタブ「多肢・記述」から解答できます。多肢は自動採点、記述は答案保存・自己採点に対応。</div>
     </div>
     <div class="card">
       <div style="font-weight:700;">収録問題</div>
@@ -388,7 +400,7 @@
       </div>
       <label class="flabel">年度</label>
       <select id="sp-year"></select>
-      <div class="muted" style="margin-top:8px;">問題文を見て自分で考えてから「解答を見る」で公式解答を確認し、自己採点してください（自動採点はありません）。</div>
+      <div class="muted" style="margin-top:8px;">多肢選択は番号入力で自動採点。記述式は答案を入力して公式正解例と比較・自己採点します。提出した答案は履歴から見直せます。</div>
     </div>
     <div id="sp-list"></div>
   </section>
@@ -413,20 +425,35 @@
       <p id="spd-postscript" class="small muted" style="white-space:pre-wrap;"></p>
       <div id="spd-desc-info" class="small"></div>
       <div id="spd-law-note" class="small law-note-box" style="margin-top:10px;"></div>
-      <button class="sub" id="btn-sp-answer" style="margin-top:14px;">解答を見る</button>
-      <div id="spd-answer" class="answerbox hidden" style="margin-top:10px;"></div>
-      <label class="flabel">自己採点</label>
-      <div class="btnrow">
-        <button class="selfbtn" id="btn-self-good">できた</button>
-        <button class="selfbtn" id="btn-self-bad">できなかった</button>
+      <div id="sp-entry" style="margin-top:12px;">
+        <div id="sp-choice-entry" class="hidden"><strong>解答番号を入力</strong><div class="muted">1〜20（全角・半角対応）。各空欄の番号を入力してください。</div><div id="sp-choice-inputs" class="sp-entry-grid"></div></div>
+        <div id="sp-written-entry" class="hidden"><label for="sp-written" style="font-weight:700;">自分の答案</label><div id="sp-prefix" class="muted"></div><textarea id="sp-written" rows="4" placeholder="ここに答案を入力" maxlength="4000"></textarea><div id="sp-char-count" class="muted" aria-live="polite"></div></div>
+        <div id="sp-entry-error" role="alert"></div>
+        <button class="primary" id="btn-sp-submit" style="margin-top:10px;">解答を提出</button>
       </div>
+      <div id="sp-result" aria-live="polite"></div>
+      <button class="sub" id="btn-sp-answer" style="margin-top:14px;">解答だけ見る（記録しない）</button>
+      <div id="spd-answer" class="answerbox hidden" style="margin-top:10px;"></div>
+      <div id="sp-self-wrap" class="hidden">
+        <label class="flabel">自己採点（公式配点ではありません）</label>
+        <div class="btnrow">
+          <button class="selfbtn" id="btn-self-good">できた</button>
+          <button class="selfbtn sp-self-partial" id="btn-self-partial">一部できた</button>
+          <button class="selfbtn" id="btn-self-bad">できなかった</button>
+        </div>
+        <label for="sp-review-note" class="flabel">間違えた理由・次回の注意点（任意）</label>
+        <textarea id="sp-review-note" rows="3" maxlength="4000" placeholder="例：被告を間違えた、要件を書き忘れた"></textarea>
+        <button id="btn-sp-note" class="sub" style="margin-top:6px;">復習メモを保存</button>
+        <div class="muted" id="sp-note-status" aria-live="polite"></div>
+      </div>
+      <button id="btn-sp-retry" class="sub hidden" style="margin-top:12px;">もう一度解く（新しい答案）</button>
     </div>
   </section>
 
   <!-- ===== 分析 ===== -->
   <section id="view-stats" class="hidden">
     <div class="card">
-      <div style="font-weight:700; margin-bottom:8px;">学習サマリー</div>
+      <div style="font-weight:700; margin-bottom:8px;">学習サマリー（択一・一問一答）</div>
       <div class="stats-hero">
         <div class="metric"><div class="label">推定学習時間</div><div class="num" id="st-effort-time">0分</div><div class="sub" id="st-effort-sub">直近の解答時刻から推定</div></div>
         <div class="metric"><div class="label">学習日数</div><div class="num" id="st-active-days">0日</div><div class="sub" id="st-active-days-sub">解答した日だけを集計</div></div>
@@ -504,14 +531,14 @@
       <div id="st-i-topics"></div>
     </div>
     <div class="card">
-      <div style="font-weight:700; margin-bottom:4px;">多肢・記述の自己採点</div>
+      <div style="font-weight:700; margin-bottom:4px;">多肢・記述の解答記録</div>
       <div class="muted" id="st-special"></div>
     </div>
   </section>
 
   <section id="view-history" class="hidden">
-    <div class="card"><div style="font-weight:700;">解答履歴</div><p class="muted">直近5,000回の一問一答・択一式の解答を保存。以前の記録は各問題の最終解答のみ表示します。自己採点式は従来の自己採点記録で管理します。正解した問題も弱点登録できます。</p>
-      <div class="optgrid"><label>形式<select id="hist-type"><option value="all">すべて</option><option value="i">一問一答</option><option value="q">択一式</option></select></label><label>結果<select id="hist-result"><option value="all">すべて</option><option value="1">正解</option><option value="0">不正解</option></select></label></div>
+    <div class="card"><div style="font-weight:700;">解答履歴</div><p class="muted">直近5,000回の一問一答・択一式の解答を保存。以前の記録は各問題の最終解答のみ表示します。多肢・記述の提出答案は別に全件保存し、こちらでも見直せます。正解した問題も弱点登録できます。</p>
+      <div class="optgrid"><label>形式<select id="hist-type"><option value="all">すべて</option><option value="i">一問一答</option><option value="q">択一式</option><option value="m">多肢選択</option><option value="w">記述式</option></select></label><label>結果<select id="hist-result"><option value="all">すべて</option><option value="1">正解</option><option value="0">不正解・自己採点できなかった</option><option value="partial">一部できた（記述）</option><option value="pending">未自己採点（記述）</option></select></label></div>
       <p class="muted" id="hist-count"></p><div id="hist-list"></div><div class="btnrow"><button id="hist-prev">前のページ</button><button id="hist-next">次のページ</button></div>
     </div>
   </section>
@@ -580,7 +607,7 @@ ITEMS.forEach(it => { IMAP[it.id] = it; });
    - flags: 「解説がおかしいかも」フラグ {id: true}
    - last.queue は {t:"q"|"i", id} の配列（v1は問題id文字列の配列） */
 function defaultStore() {
-  return { v: 2, q: {}, it: {}, sp: {}, days: {}, last: null, exportedAt: null, flags: {}, history: [], historyArchive: {} };
+  return { v: 2, q: {}, it: {}, sp: {}, days: {}, last: null, exportedAt: null, flags: {}, history: [], historyArchive: {}, specialAttempts: [] };
 }
 function normEntry(e) {
   e = e || {};
@@ -611,6 +638,7 @@ function migrateStore(s) {
   out.historyArchive=restoreHistoryArchive(s.historyArchive);
   for(const h of validHistory.slice(0,Math.max(0,validHistory.length-5000))) archiveHistoryRow(out.historyArchive,h);
   out.history=validHistory.slice(-5000);
+  out.specialAttempts=restoreSpecialAttempts(s.specialAttempts);
   if (s.last && Array.isArray(s.last.queue)) {
     out.last = {
       kind: s.last.kind || "choice",
@@ -817,6 +845,44 @@ function computeStats(store) {
 function computeItemStats(store) {
   return aggregate(store, ITEMS, iState, it => it.subject + "\t" + it.topic);
 }
+function normalizeSpecialNumber(raw) {
+  const v=String(raw).trim().replace(/[０-９]/g,c=>String(c.charCodeAt(0)-0xff10));
+  return /^[0-9]{1,2}$/.test(v)?Number(v):null;
+}
+function gradeSpecialChoice(sp, raw) {
+  if (!sp || sp.kind!=="多肢選択" || !sp.ans || !Array.isArray(raw) || raw.length!==sp.blanks.length) throw Error("解答の形式が違います");
+  const allowed=new Set(sp.options.map(o=>o.n));
+  const answers=raw.map(normalizeSpecialNumber);
+  if(answers.some(n=>!allowed.has(n))) throw Error("すべての空欄に有効な番号を入力してください");
+  const correct=sp.blanks.map((k,i)=>answers[i]===sp.ans[k].n);
+  return {answers,correct};
+}
+function restoreSpecialAttempts(raw) {
+  if(raw===undefined) return [];
+  if(!Array.isArray(raw)) throw Error("多肢・記述の答案履歴が不正です");
+  return raw.map(a=>{
+    if(!a || !Object.hasOwn(SPMAP,a.id) || !Number.isSafeInteger(a.time) || a.time<=0 || a.time>8640000000000000) throw Error("答案履歴が不正です");
+    const sp=SPMAP[a.id];
+    if(sp.kind==="多肢選択") {
+      const g=gradeSpecialChoice(sp,a.answers);
+      if(!Array.isArray(a.correct) || a.correct.length!==g.correct.length || a.correct.some(x=>typeof x!=="boolean")) throw Error("多肢採点履歴が不正です");
+      return {id:a.id,time:a.time,answers:g.answers,correct:a.correct.slice()};
+    }
+    if(typeof a.text!=="string" || !a.text.trim() || a.text.length>4000 || ![null,"good","partial","bad"].includes(a.self) || typeof a.note!=="string" || a.note.length>4000) throw Error("記述答案履歴が不正です");
+    return {id:a.id,time:a.time,text:a.text,self:a.self,note:a.note};
+  });
+}
+function appendSpecialAttempt(store, id, raw, time=Date.now()) {
+  const sp=SPMAP[id];
+  let a;
+  if(sp.kind==="多肢選択") a={id,time,...gradeSpecialChoice(sp,raw)};
+  else {
+    if(typeof raw!=="string" || !raw.trim() || raw.length>4000) throw Error("答案を入力してください（最大4000文字）");
+    a={id,time,text:raw,self:null,note:""};
+  }
+  store.specialAttempts.push(a); markSpSeen(store,id);
+  return store.specialAttempts.length-1;
+}
 function spState(store, id) {
   return store.sp[id] || { self: null, seen: false };
 }
@@ -898,6 +964,8 @@ let choiceFilter = { subject: "all", year: "all", topic: "all", mode: "all" };
 let spFilter = { kind: "多肢選択", year: "all" };
 let curSpecialId = null;
 let spAnswerShown = false;
+let spAttemptIndex = null;
+let spReadOnlyReveal = false;
 
 function loadStore() {
   try {
@@ -1619,6 +1687,8 @@ function renderSpecialList() {
     let selfMark = "";
     if (st.self === "good") selfMark = "　<span style='color:#177245;font-weight:700;'>自己採点：できた</span>";
     if (st.self === "bad") selfMark = "　<span style='color:#c03232;font-weight:700;'>自己採点：できなかった</span>";
+    const attempts=store.specialAttempts.filter(a=>a.id===sp.id), latest=attempts.at(-1);
+    if(latest) selfMark=(selfMark?selfMark.replace("自己採点：","旧自己採点："):"")+"　<span>"+(sp.kind==="多肢選択" ? "自動採点："+latest.correct.filter(Boolean).length+"/"+sp.blanks.length+" 正解" : "自己採点："+spSelfLabel(latest.self))+"（"+attempts.length+"回）</span>";
     btn.innerHTML =
       "<div><span class='tag'>" + esc(sp.era) + "年度 問題" + sp.number + "</span>" +
       "<span class='tag'>" + esc(sp.subject || "") + "</span>" +
@@ -1641,8 +1711,9 @@ $("sp-year").addEventListener("change", e => {
   spFilter.year = e.target.value === "all" ? "all" : parseInt(e.target.value, 10);
   renderSpecialList();
 });
-function openSpecial(id) {
+function openSpecial(id, reviewIndex=null) {
   curSpecialId = id;
+  spAttemptIndex=reviewIndex; spReadOnlyReveal=false;
   spAnswerShown = false;
   const sp = SPMAP[id];
   markSpSeen(store, id);
@@ -1682,22 +1753,78 @@ function openSpecial(id) {
     law.classList.add("hidden");
   }
   $("spd-answer").classList.add("hidden");
-  $("btn-sp-answer").textContent = "解答を見る";
-  renderSelfButtons();
+  $("spd-answer").replaceChildren();
+  $("sp-result").replaceChildren();
+  $("sp-entry-error").textContent="";
+  $("sp-note-status").textContent="";
+  $("sp-review-note").value="";
+  $("sp-written").value="";
+  $("sp-prefix").textContent=sp.answer_prefix?"書き出し指定："+sp.answer_prefix+"（以下に続きの文章を入力。全文を入力しても可）":"";
+  $("sp-choice-inputs").replaceChildren();
+  $("sp-choice-entry").classList.toggle("hidden",sp.kind!=="多肢選択");
+  $("sp-written-entry").classList.toggle("hidden",sp.kind!=="記述式");
+  if(sp.kind==="多肢選択") sp.blanks.forEach((k,i)=>{
+    const label=document.createElement("label"), input=document.createElement("input");
+    label.textContent=k; input.type="text"; input.inputMode="numeric"; input.autocomplete="off"; input.setAttribute("aria-label",k+"の解答番号"); input.placeholder="1〜20"; input.id="sp-num-"+i;
+    label.appendChild(input); $("sp-choice-inputs").appendChild(label);
+  });
+  updateSpCharCount();
+  $("sp-entry").classList.toggle("hidden",reviewIndex!==null);
+  $("sp-self-wrap").classList.add("hidden");
+  $("btn-sp-retry").classList.toggle("hidden",reviewIndex===null);
+  $("btn-sp-answer").textContent="解答だけ見る（記録しない）";
+  if(reviewIndex!==null) { renderSpecialResult(); setSpAnswerShown(true); }
   show("spdetail");
 }
-function renderSelfButtons() {
-  const st = spState(store, curSpecialId);
-  const g = $("btn-self-good"), b = $("btn-self-bad");
-  g.classList.toggle("active-good", st.self === "good");
-  b.classList.toggle("active-bad", st.self === "bad");
-  g.textContent = st.self === "good" ? "できた ✓" : "できた";
-  b.textContent = st.self === "bad" ? "できなかった ✓" : "できなかった";
+function spSelfLabel(v){return ({good:"できた",partial:"一部できた",bad:"できなかった"})[v]||"未自己採点";}
+function updateSpCharCount(){
+  const sp=SPMAP[curSpecialId]; if(!sp)return;
+  $("sp-char-count").textContent=Array.from($("sp-written").value.replace(/\n/g,"")).length+"文字入力（目安 "+(sp.answer_length||40)+"字。入力欄のみ、改行を除く）";
 }
-$("btn-sp-answer").addEventListener("click", () => {
+$("sp-written").addEventListener("input",updateSpCharCount);
+function renderSelfButtons() {
+  const a=store.specialAttempts[spAttemptIndex]; if(!a || a.text===undefined)return;
+  for(const [id,value,cls] of [["btn-self-good","good","active-good"],["btn-self-partial","partial","active-partial"],["btn-self-bad","bad","active-bad"]]){
+    const b=$(id); b.classList.toggle(cls,a.self===value);b.setAttribute("aria-pressed",String(a.self===value));b.textContent=spSelfLabel(value)+(a.self===value?" ✓":"");
+  }
+}
+function renderSpecialResult(){
+  const sp=SPMAP[curSpecialId], a=store.specialAttempts[spAttemptIndex], box=$("sp-result");box.replaceChildren();
+  if(!a)return;
+  const head=document.createElement("h3");head.style.fontSize="17px";
+  if(sp.kind==="多肢選択"){
+    const n=a.correct.filter(Boolean).length;head.textContent="自動採点："+n+" / "+sp.blanks.length+" 空欄正解";box.appendChild(head);
+    sp.blanks.forEach((k,i)=>{
+      const d=document.createElement("div");d.className="sp-mark "+(a.correct[i]?"good":"bad");
+      const picked=sp.options.find(o=>o.n===a.answers[i]);
+      d.textContent=k+"："+(a.correct[i]?"○ 正解":"× 不正解")+"　あなた："+a.answers[i]+"（"+(picked?.text||"")+"）／正答："+sp.ans[k].n+"（"+sp.ans[k].text+"）";box.appendChild(d);
+    });
+  } else {
+    head.textContent="あなたの答案（"+Array.from(a.text.replace(/\n/g,"")).length+"文字）";box.appendChild(head);
+    const d=document.createElement("div");d.className="sp-own";d.textContent=a.text;box.appendChild(d);
+    if(sp.answer_prefix){const note=document.createElement("div");note.className="muted";note.textContent="指定の書き出し："+sp.answer_prefix;box.appendChild(note);}
+    $("sp-self-wrap").classList.remove("hidden");$("sp-review-note").value=a.note;renderSelfButtons();
+  }
+  const t=document.createElement("div");t.className="muted";t.textContent="提出日時："+new Date(a.time).toLocaleString("ja-JP");box.appendChild(t);
+}
+$("btn-sp-submit").addEventListener("click",()=>{
+  if(spAttemptIndex!==null||spReadOnlyReveal)return;
+  const sp=SPMAP[curSpecialId];let raw;
+  if(sp.kind==="多肢選択"){
+    const inputs=sp.blanks.map((_,i)=>$("sp-num-"+i));const allowed=new Set(sp.options.map(o=>o.n));
+    const invalid=inputs.filter(i=>{const bad=!allowed.has(normalizeSpecialNumber(i.value));i.setAttribute("aria-invalid",String(bad));return bad;});
+    if(invalid.length){$("sp-entry-error").textContent="すべての空欄に有効な番号（1〜20）を入力してください。";invalid[0].focus();return;}
+    raw=inputs.map(i=>i.value);
+  }else raw=$("sp-written").value;
+  try{spAttemptIndex=appendSpecialAttempt(store,sp.id,raw);}catch(e){$("sp-entry-error").textContent=e.message;return;}
+  $("sp-entry").classList.add("hidden");$("btn-sp-retry").classList.remove("hidden");
+  const saved=saveStore();renderSpecialResult();setSpAnswerShown(true);
+  if(!saved){const d=document.createElement("div");d.className="sp-mark bad";d.textContent="端末への保存に失敗しました。設定からバックアップしてください。";$("sp-result").appendChild(d);}
+});
+function setSpAnswerShown(shown) {
   const sp = SPMAP[curSpecialId];
   const box = $("spd-answer");
-  spAnswerShown = !spAnswerShown;
+  spAnswerShown = shown;
   box.classList.toggle("hidden", !spAnswerShown);
   $("btn-sp-answer").textContent = spAnswerShown ? "解答を隠す" : "解答を見る";
   if (!spAnswerShown) return;
@@ -1745,17 +1872,23 @@ $("btn-sp-answer").addEventListener("click", () => {
     }
     box.appendChild(refs);
   }
+}
+$("btn-sp-answer").addEventListener("click",()=>{
+  if(spAttemptIndex===null&&!spReadOnlyReveal){
+    spReadOnlyReveal=true;$("sp-entry").classList.add("hidden");$("btn-sp-retry").classList.remove("hidden");
+    $("sp-result").textContent="解答の閲覧のみ（答案履歴には記録しません）。";
+  }
+  setSpAnswerShown(!spAnswerShown);
 });
-$("btn-self-good").addEventListener("click", () => {
-  const st = spState(store, curSpecialId);
-  setSpSelf(store, curSpecialId, st.self === "good" ? null : "good");
-  saveStore(); renderSelfButtons();
-});
-$("btn-self-bad").addEventListener("click", () => {
-  const st = spState(store, curSpecialId);
-  setSpSelf(store, curSpecialId, st.self === "bad" ? null : "bad");
-  saveStore(); renderSelfButtons();
-});
+function saveSpReview(value, changeGrade){
+  const a=store.specialAttempts[spAttemptIndex];if(!a||a.text===undefined)return;
+  if(changeGrade){a.self=value;}
+  a.note=$("sp-review-note").value;renderSelfButtons();
+  $("sp-note-status").textContent=saveStore()?"自己採点・復習メモを保存しました。":"保存できませんでした。設定からバックアップしてください。";
+}
+[["btn-self-good","good"],["btn-self-partial","partial"],["btn-self-bad","bad"]].forEach(([id,val])=>$(id).addEventListener("click",()=>saveSpReview(val,true)));
+$("btn-sp-note").addEventListener("click",()=>saveSpReview(null,false));
+$("btn-sp-retry").addEventListener("click",()=>openSpecial(curSpecialId));
 $("btn-sp-back").addEventListener("click", () => { renderSpecialList(); show("special"); });
 
 /* ===== 分析 ===== */
@@ -2017,8 +2150,9 @@ function renderStats() {
   $("st-i-hidden").textContent = ist.hidden;
   renderBars($("st-i-subjects"), ist.bySubject, subjectsWithCounts(ITEMS).map(s => s.name), computeSubjectTrendMap(store,daily,"i"));
   renderTopicStats($("st-i-topics"), ist.byTopic, "まだ一問一答を解いていません。");
-  $("st-special").textContent =
-    "閲覧 " + st.spSeen + " / " + st.spTotal + " 問　自己採点：できた " + st.spGood + " 問／できなかった " + st.spBad + " 問";
+  const ma=store.specialAttempts.filter(a=>a.answers), wa=store.specialAttempts.filter(a=>a.text!==undefined);
+  const mn=ma.reduce((n,a)=>n+a.correct.length,0), mc=ma.reduce((n,a)=>n+a.correct.filter(Boolean).length,0);
+  $("st-special").textContent="閲覧 "+st.spSeen+" / "+st.spTotal+" 問。多肢：提出 "+ma.length+" 回・空欄正答 "+mc+" / "+mn+"。記述：提出 "+wa.length+" 回（できた "+wa.filter(a=>a.self==="good").length+"・一部 "+wa.filter(a=>a.self==="partial").length+"・できなかった "+wa.filter(a=>a.self==="bad").length+"・未採点 "+wa.filter(a=>a.self===null).length+"）。旧自己採点記録は各問題一覧に保持。日別グラフ・学習時間・全体正答率は従来どおり択一・一問一答を対象とし、多肢・記述は別集計です。";
 }
 
 /* ===== 設定（バックアップ） ===== */
@@ -2137,7 +2271,8 @@ function historyRows() {
     }
   }
   older.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.id.localeCompare(b.id));
-  return recent.concat(older).sort((a,b)=>{
+  const special=store.specialAttempts.map((a,index)=>({t:a.answers?"m":"w",id:a.id,time:a.time,legacy:false,index,ok:a.answers?(a.correct.every(Boolean)?1:0):a.self==="good"?1:a.self==="bad"?0:a.self==="partial"?"partial":"pending"})).reverse();
+  return recent.concat(older,special).sort((a,b)=>{
     const day=h=>h.legacy?String(h.date||""):todayStr(new Date(h.time));
     const d=day(b).localeCompare(day(a));
     if(d) return d;
@@ -2153,6 +2288,17 @@ function renderHistory() {
   $("hist-prev").disabled=historyPage===0; $("hist-next").disabled=historyPage+1>=pages;
   const wrap=$("hist-list"); wrap.replaceChildren();
   rows.slice(historyPage*50,historyPage*50+50).forEach(h=>{
+    if(h.t==="m"||h.t==="w"){
+      const a=store.specialAttempts[h.index], sp=SPMAP[h.id], d=document.createElement("div");d.className="topicrow";
+      const title=document.createElement("div");title.style.fontWeight="700";title.textContent=(h.t==="m"?"多肢選択 "+a.correct.filter(Boolean).length+"/"+a.correct.length+"正解":"記述式・"+spSelfLabel(a.self))+"　"+sp.era+"年度 問"+sp.number;
+      const meta=document.createElement("div");meta.className="muted";meta.textContent=new Date(a.time).toLocaleString("ja-JP")+"／"+sp.subject+"／"+sp.topic;
+      const txt=document.createElement("div");txt.className="sp-own small";txt.textContent=h.t==="m"?sp.blanks.map((k,i)=>k+"："+a.answers[i]+(a.correct[i]?" ○":" ×")).join("　"):a.text;
+      d.append(title,meta,txt);
+      if(a.note){const note=document.createElement("div");note.className="sp-own small";note.textContent="復習メモ："+a.note;d.appendChild(note);}
+      const buttons=document.createElement("div");buttons.className="btnrow";
+      for(const [label,fn] of [["答案・解説を見る",()=>openSpecial(h.id,h.index)],["解き直す",()=>openSpecial(h.id)]]){const b=document.createElement("button");b.textContent=label;b.addEventListener("click",fn);buttons.appendChild(b);}
+      d.appendChild(buttons);wrap.appendChild(d);return;
+    }
     const data=h.t==="i"?IMAP[h.id]:QMAP[h.id], q=h.t==="i"?QMAP[data.qid]:data;
     const d=document.createElement("div"); d.className="topicrow";
     const title=document.createElement("div"); title.style.fontWeight="700";
