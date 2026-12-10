@@ -32,3 +32,6 @@ pnpm-debug.log*
 *.mp4
 !public/*.png
 !public/*.svg
+
+#一時的に削除
+public/gyosei/
