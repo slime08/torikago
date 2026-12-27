@@ -580,10 +580,13 @@ function dpQueue(a,stage,reduce=true){
  return (list.length?list:a.slice(0,1)).sort((a,b)=>dpRank(stage(a))-dpRank(stage(b)))
 }
 function dpReplay(rows){
- const map=new Map();
- for(const [id,ok,time] of rows.filter(r=>typeof r[1]==='boolean').sort((a,b)=>a[2]-b[2])){
-  if(!Number.isFinite(time)||time<=0||map.get(id)===-1)map.set(id,-1);
-  else map.set(id,dpStep(map.get(id)||0,ok))
+ const map=new Map(),pending=new Map();
+ for(const [id,ok,time] of rows.filter(r=>typeof r[1]==='boolean').sort((a,b)=>(Number.isFinite(a[2])?a[2]:0)-(Number.isFinite(b[2])?b[2]:0))){
+  if(!Number.isFinite(time)||time<=0){map.set(id,-1);pending.set(id,[1,2,3,4]);continue}
+  if(map.get(id)===-1){
+   const values=[...new Set(pending.get(id).map(v=>dpStep(v,ok)))];
+   pending.set(id,values);if(values.length===1)map.set(id,values[0])
+  }else map.set(id,dpStep(map.get(id)||0,ok))
  }
  return map
 }
@@ -593,7 +596,7 @@ const dpStages=[
   ["不安あり","#ad7100","M6 8v1m8-1v1M7 14l6-1M4 5l3 1m6 0 3-1"],
   ["覚えた","#138064","M6 8v1m8-1v1M6 12q4 5 8 0"],
   ["完璧","#2867cf","M5 9q1.5-3 3 0m4 0q1.5-3 3 0M6 12q4 6 8 0zM18 1v5m-2.5-2.5h5"],
-  ["判定保留","#7553a9","M7 7a3 3 0 1 1 4 3q-1 .4-1 2M10 15v.3"]
+  ["過去の記録不足","#7553a9","M7 7a3 3 0 1 1 4 3q-1 .4-1 2M10 15v.3"]
 ];
 function dpStageLabel(stage){
   const [name,tone,face]=dpStages[stage<0?5:stage];
@@ -602,20 +605,63 @@ function dpStageLabel(stage){
 function dpBadge(root,before,after){
  const badge=document.createElement('span');
  badge.className='dp-result-stage';
- badge.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border-radius:10px;background:#f0f4f8;color:#213854;font-size:14px;vertical-align:middle;line-height:1.5';
+ badge.style.cssText='display:inline-flex;flex-wrap:wrap;max-width:95%;box-sizing:border-box;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border-radius:10px;background:#f0f4f8;color:#213854;font-size:14px;vertical-align:middle;line-height:1.5';
  badge.innerHTML=(before===after?'':'<span style="color:#51647a;font-size:12px">'+dpStages[before<0?5:before][0]+' → </span>')+dpStageLabel(after);
  root.querySelector('.dp-result-stage')?.remove();
  root.append(badge);
 }
-function dpPanel(values,n,unit,extra=''){
- const c=[0,0,0,0,0,0],total=values.length;
- for(const s of values)c[s===-1?5:s||0]++;
- const color=dpStages.map(s=>s[1]);
- const root=document.getElementById('dp-stage');
- root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong>進捗率 '+(total?((c[3]+c[4])*100/total).toFixed(1)+'%':'―')+'</strong></div>'+
- [4,3,2,1,0,5].filter(i=>i!==5||c[i]).map(i=>'<div style="display:grid;grid-template-columns:7em minmax(0,1fr) 4em;align-items:center;gap:8px;margin:6px 0">'+dpStageLabel(i)+'<div style="background:#edf0f3;height:9px;border-radius:8px;overflow:hidden"><div style="background:'+color[i]+';height:100%;width:'+(c[i]*100/(total||1))+'%;min-width:'+(c[i]?3:0)+'px"></div></div><b style="text-align:right">'+c[i]+'件</b></div>').join('')+
- '<div style="font-size:13px;color:#475465">（覚えた＋完璧）÷ '+unit+' '+total+'件<br>解答記録 '+n+'件'+extra+(c[5]?'<br>判定保留は履歴の順序・件数を確認できない問題です。':'')+'</div>';
+function dpNow(stage){
+ return '<div class="dp-now" style="display:flex;gap:6px;align-items:center;font-size:14px;margin:5px 0">現在 '+dpStageLabel(stage||0)+'</div>'
 }
+function dpPanel(rows,n,extra,launch){
+ const root=document.getElementById('dp-stage');
+ const prev=Array.from(root.querySelectorAll('select'),s=>s.value);
+ root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong id="stage-rate"></strong></div><div style="font-size:13px;margin:5px 0">段階を押すと、その段階の問題だけを出題します。</div><div style="display:flex;gap:6px"></div><div id="stage-rows"></div><div id="stage-caption" style="font-size:13px;color:#475465"></div>';
+ const filters=['形式','科目'].map((title,i)=>{
+  const s=document.createElement('select');
+  s.id=i?'stage-subject':'stage-type';s.setAttribute('aria-label',title);
+  s.style.cssText='min-width:0;flex:1;width:0;padding:6px 3px;font-size:14px;color:#213854;background:white;border:1px solid #aabaca;border-radius:6px';
+  s.add(new Option('全'+title,''));
+  for(const v of new Set(rows.map(r=>r[i+2]).filter(Boolean)))s.add(new Option(v,v));
+  if(s.length===2)s.value=s.options[1].value;
+  if(prev[i]&&Array.from(s.options).some(o=>o.value===prev[i]))s.value=prev[i];
+  s.onchange=draw;root.children[2].append(s);return s
+ });
+ function draw(){
+  const groups=Array.from({length:6},()=>({count:0,list:[]}));
+  let total=0;
+  for(const [entry,stage,type,subject,hidden] of rows){
+   if(filters[0].value&&filters[0].value!==type||filters[1].value&&filters[1].value!==subject)continue;
+   const g=groups[stage===-1?5:stage||0];total++;g.count++;if(!hidden)g.list.push(entry)
+  }
+  const learned=groups[3].count+groups[4].count;
+  document.getElementById('stage-rate').textContent='進捗率 '+(total?(100*learned/total).toFixed(1)+'%':'―');
+  const box=document.getElementById('stage-rows');box.replaceChildren();
+  const exclusions=[];
+  for(const k of [4,3,2,1,0,5]){
+   const {count,list}=groups[k],name=dpStages[k][0];
+   if(k===5&&!count)continue;
+   const b=document.createElement('button');
+   b.type='button';b.dataset.stage=k;b.disabled=!list.length;
+   b.setAttribute('aria-label',name+' '+count+'件、'+(list.length?list.length+'件を出題':'出題対象なし'));
+   b.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;box-sizing:border-box;min-height:44px;margin:4px 0;padding:4px 6px;font-size:14px;text-align:left;color:#213854;border:1px solid #dae4ec;border-radius:8px;box-shadow:none;background:'+(list.length?'#f7fafc;cursor:pointer':'#fff;opacity:.68');
+   b.innerHTML=dpStageLabel(k)+'<span style="background:#e3eaf0;height:9px;border-radius:8px;overflow:hidden"><span style="display:block;background:'+dpStages[k][1]+';height:100%;width:'+(count*100/(total||1))+'%;min-width:'+(count?3:0)+'px"></span></span><b>'+count+'件'+(list.length?'  ›':'')+'</b>';
+   b.onclick=()=>{
+    const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    launch(a,[name+'のみ',...filters.map(s=>s.value)].filter(Boolean).join('・'))
+   };
+   box.append(b);
+   if(count>list.length)exclusions.push(name+' '+list.length+'件')
+  }
+  const cap=document.getElementById('stage-caption');
+  cap.style.whiteSpace='pre-line';
+  cap.textContent='進捗率 ＝（覚えた＋完璧）÷ 対象全体　'+learned+' / '+total+'件\n解答記録 '+n+'件'+extra+
+   (exclusions.length?'\n非表示を除いた出題数　'+exclusions.join(' ／ '):'')+
+   (groups[5].count?'\n「過去の記録不足」は、以前の正誤の順番や件数を確認できない問題です。この行から解き直すと、段階が確定した時点で自動反映されます。過去の集計は残ります。':'')
+ }
+ draw()
+}
+
 function dpContext(text){
  return (text||'').replace(/([^。！？]+)([。！？]|$)/g,(whole,body,end)=>{
  const flat=body.replace(/\s/g,'');
@@ -1050,10 +1096,16 @@ function dpAdvance(s,ok){
 }
 function dpRead(x){return (x.t==='i'?store.it:store.q)[x.id]?.dp||0}
 function dpHome(){
- const rows=[...QUESTIONS.filter(isServableQ).map(q=>store.q[q.id]),...ITEMS.filter(isServableItem).map(i=>store.it[i.id])];
+ const rows=[];
+ for(const [t,list,label] of [['i',ITEMS,'一問一答'],['q',QUESTIONS,'本番形式']]){
+  for(const x of list){
+   const entry={t,id:x.id};
+   if(!servableEntry(entry))continue;
+   rows.push([entry,dpRead(entry),label,x.subject,(t==='i'?store.it:store.q)[x.id]?.st==='hidden'])
+  }
+ }
  const all=[...Object.values(store.q),...Object.values(store.it)];
- const held=all.filter(e=>e.dp===-1).reduce((n,e)=>n+e.tries,0);
- dpPanel(rows.map(e=>e?.dp||0),all.reduce((n,e)=>n+e.tries,0),'出題対象の問題',held?' ／ 保留対象の解答 '+held+'件':'')
+ dpPanel(rows,all.reduce((n,e)=>n+e.tries,0),'',(a,label)=>startSession(a,label,'stage'))
 }
 
 function defaultStore() {
@@ -2641,7 +2693,7 @@ function renderHistory() {
     const weak=document.createElement("button"), state=h.t==="i"?iState(store,h.id):qState(store,h.id);
     weak.textContent=state.st==="weak"?"弱点登録済み":"弱点にする"; weak.classList.toggle("active-weak",state.st==="weak"); weak.disabled=!servableEntry(h);
     weak.addEventListener("click",()=>{const cur=h.t==="i"?iState(store,h.id):qState(store,h.id); if(cur.st==="hidden"&&!confirm("非表示を解除して弱点に登録しますか？"))return; const next=cur.st==="weak"?"none":"weak"; (h.t==="i"?setItemSort:setSort)(store,h.id,next);saveStore();renderHistory();});
-    buttons.append(retry,weak);d.append(title,meta,txt);
+    buttons.append(retry,weak);meta.insertAdjacentHTML("beforeend",dpNow(dpRead(h)));d.append(title,meta,txt);
     if(h.t==="q"){
       const summary=document.createElement("div");summary.className="small";summary.textContent=h.picked?"あなたの選択："+h.picked.join("・")+" ／ 公式正答："+q.answers.join("・"):"旧記録：選択番号は保存されていません。";d.append(summary);
       const details=document.createElement("details"), head=document.createElement("summary");head.textContent="答案・解説を見る";details.append(head);details.addEventListener("toggle",()=>{if(!details.open||details.dataset.loaded)return;details.dataset.loaded="1";

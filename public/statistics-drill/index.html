@@ -259,10 +259,13 @@ function dpQueue(a,stage,reduce=true){
  return (list.length?list:a.slice(0,1)).sort((a,b)=>dpRank(stage(a))-dpRank(stage(b)))
 }
 function dpReplay(rows){
- const map=new Map();
- for(const [id,ok,time] of rows.filter(r=>typeof r[1]==='boolean').sort((a,b)=>a[2]-b[2])){
-  if(!Number.isFinite(time)||time<=0||map.get(id)===-1)map.set(id,-1);
-  else map.set(id,dpStep(map.get(id)||0,ok))
+ const map=new Map(),pending=new Map();
+ for(const [id,ok,time] of rows.filter(r=>typeof r[1]==='boolean').sort((a,b)=>(Number.isFinite(a[2])?a[2]:0)-(Number.isFinite(b[2])?b[2]:0))){
+  if(!Number.isFinite(time)||time<=0){map.set(id,-1);pending.set(id,[1,2,3,4]);continue}
+  if(map.get(id)===-1){
+   const values=[...new Set(pending.get(id).map(v=>dpStep(v,ok)))];
+   pending.set(id,values);if(values.length===1)map.set(id,values[0])
+  }else map.set(id,dpStep(map.get(id)||0,ok))
  }
  return map
 }
@@ -272,7 +275,7 @@ const dpStages=[
   ["不安あり","#ad7100","M6 8v1m8-1v1M7 14l6-1M4 5l3 1m6 0 3-1"],
   ["覚えた","#138064","M6 8v1m8-1v1M6 12q4 5 8 0"],
   ["完璧","#2867cf","M5 9q1.5-3 3 0m4 0q1.5-3 3 0M6 12q4 6 8 0zM18 1v5m-2.5-2.5h5"],
-  ["判定保留","#7553a9","M7 7a3 3 0 1 1 4 3q-1 .4-1 2M10 15v.3"]
+  ["過去の記録不足","#7553a9","M7 7a3 3 0 1 1 4 3q-1 .4-1 2M10 15v.3"]
 ];
 function dpStageLabel(stage){
   const [name,tone,face]=dpStages[stage<0?5:stage];
@@ -281,20 +284,63 @@ function dpStageLabel(stage){
 function dpBadge(root,before,after){
  const badge=document.createElement('span');
  badge.className='dp-result-stage';
- badge.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border-radius:10px;background:#f0f4f8;color:#213854;font-size:14px;vertical-align:middle;line-height:1.5';
+ badge.style.cssText='display:inline-flex;flex-wrap:wrap;max-width:95%;box-sizing:border-box;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border-radius:10px;background:#f0f4f8;color:#213854;font-size:14px;vertical-align:middle;line-height:1.5';
  badge.innerHTML=(before===after?'':'<span style="color:#51647a;font-size:12px">'+dpStages[before<0?5:before][0]+' → </span>')+dpStageLabel(after);
  root.querySelector('.dp-result-stage')?.remove();
  root.append(badge);
 }
-function dpPanel(values,n,unit,extra=''){
- const c=[0,0,0,0,0,0],total=values.length;
- for(const s of values)c[s===-1?5:s||0]++;
- const color=dpStages.map(s=>s[1]);
- const root=document.getElementById('dp-stage');
- root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong>進捗率 '+(total?((c[3]+c[4])*100/total).toFixed(1)+'%':'―')+'</strong></div>'+
- [4,3,2,1,0,5].filter(i=>i!==5||c[i]).map(i=>'<div style="display:grid;grid-template-columns:7em minmax(0,1fr) 4em;align-items:center;gap:8px;margin:6px 0">'+dpStageLabel(i)+'<div style="background:#edf0f3;height:9px;border-radius:8px;overflow:hidden"><div style="background:'+color[i]+';height:100%;width:'+(c[i]*100/(total||1))+'%;min-width:'+(c[i]?3:0)+'px"></div></div><b style="text-align:right">'+c[i]+'件</b></div>').join('')+
- '<div style="font-size:13px;color:#475465">（覚えた＋完璧）÷ '+unit+' '+total+'件<br>解答記録 '+n+'件'+extra+(c[5]?'<br>判定保留は履歴の順序・件数を確認できない問題です。':'')+'</div>';
+function dpNow(stage){
+ return '<div class="dp-now" style="display:flex;gap:6px;align-items:center;font-size:14px;margin:5px 0">現在 '+dpStageLabel(stage||0)+'</div>'
 }
+function dpPanel(rows,n,extra,launch){
+ const root=document.getElementById('dp-stage');
+ const prev=Array.from(root.querySelectorAll('select'),s=>s.value);
+ root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong id="stage-rate"></strong></div><div style="font-size:13px;margin:5px 0">段階を押すと、その段階の問題だけを出題します。</div><div style="display:flex;gap:6px"></div><div id="stage-rows"></div><div id="stage-caption" style="font-size:13px;color:#475465"></div>';
+ const filters=['形式','科目'].map((title,i)=>{
+  const s=document.createElement('select');
+  s.id=i?'stage-subject':'stage-type';s.setAttribute('aria-label',title);
+  s.style.cssText='min-width:0;flex:1;width:0;padding:6px 3px;font-size:14px;color:#213854;background:white;border:1px solid #aabaca;border-radius:6px';
+  s.add(new Option('全'+title,''));
+  for(const v of new Set(rows.map(r=>r[i+2]).filter(Boolean)))s.add(new Option(v,v));
+  if(s.length===2)s.value=s.options[1].value;
+  if(prev[i]&&Array.from(s.options).some(o=>o.value===prev[i]))s.value=prev[i];
+  s.onchange=draw;root.children[2].append(s);return s
+ });
+ function draw(){
+  const groups=Array.from({length:6},()=>({count:0,list:[]}));
+  let total=0;
+  for(const [entry,stage,type,subject,hidden] of rows){
+   if(filters[0].value&&filters[0].value!==type||filters[1].value&&filters[1].value!==subject)continue;
+   const g=groups[stage===-1?5:stage||0];total++;g.count++;if(!hidden)g.list.push(entry)
+  }
+  const learned=groups[3].count+groups[4].count;
+  document.getElementById('stage-rate').textContent='進捗率 '+(total?(100*learned/total).toFixed(1)+'%':'―');
+  const box=document.getElementById('stage-rows');box.replaceChildren();
+  const exclusions=[];
+  for(const k of [4,3,2,1,0,5]){
+   const {count,list}=groups[k],name=dpStages[k][0];
+   if(k===5&&!count)continue;
+   const b=document.createElement('button');
+   b.type='button';b.dataset.stage=k;b.disabled=!list.length;
+   b.setAttribute('aria-label',name+' '+count+'件、'+(list.length?list.length+'件を出題':'出題対象なし'));
+   b.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;box-sizing:border-box;min-height:44px;margin:4px 0;padding:4px 6px;font-size:14px;text-align:left;color:#213854;border:1px solid #dae4ec;border-radius:8px;box-shadow:none;background:'+(list.length?'#f7fafc;cursor:pointer':'#fff;opacity:.68');
+   b.innerHTML=dpStageLabel(k)+'<span style="background:#e3eaf0;height:9px;border-radius:8px;overflow:hidden"><span style="display:block;background:'+dpStages[k][1]+';height:100%;width:'+(count*100/(total||1))+'%;min-width:'+(count?3:0)+'px"></span></span><b>'+count+'件'+(list.length?'  ›':'')+'</b>';
+   b.onclick=()=>{
+    const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    launch(a,[name+'のみ',...filters.map(s=>s.value)].filter(Boolean).join('・'))
+   };
+   box.append(b);
+   if(count>list.length)exclusions.push(name+' '+list.length+'件')
+  }
+  const cap=document.getElementById('stage-caption');
+  cap.style.whiteSpace='pre-line';
+  cap.textContent='進捗率 ＝（覚えた＋完璧）÷ 対象全体　'+learned+' / '+total+'件\n解答記録 '+n+'件'+extra+
+   (exclusions.length?'\n非表示を除いた出題数　'+exclusions.join(' ／ '):'')+
+   (groups[5].count?'\n「過去の記録不足」は、以前の正誤の順番や件数を確認できない問題です。この行から解き直すと、段階が確定した時点で自動反映されます。過去の集計は残ります。':'')
+ }
+ draw()
+}
+
 function dpContext(text){
  return (text||'').replace(/([^。！？]+)([。！？]|$)/g,(whole,body,end)=>{
  const flat=body.replace(/\s/g,'');
@@ -317,7 +363,7 @@ function dpContext(text){
 
 function dpT(){return dpReplay(S.history.map(h=>[h.id,h.result==='pending'?null:h.result==='1',h.time]))}
 function dpTQueue(a){const m=dpT();return dpQueue(shuffle(a),q=>m.get(q.id),mode!=='weak'&&filters[mode].filter==='all')}
-function home(){const map=dpT();dpPanel(Q.map(q=>map.get(q.id)),S.history.length,GRADE+'の全問題',' ／ 未採点 '+S.history.filter(x=>x.result==='pending').length+'件');let h=S.history;$('today').textContent=h.filter(x=>day(new Date(x.time))===day()).length;$('total').textContent=h.length;$('weakleft').textContent=Q.filter(q=>weakness(q.id)).length;$('resume').disabled=!S.last;all('#modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));let panel=$('home-panel'),f=filters[mode];if(mode==='mock'){examHome();return}let p=pool();panel.innerHTML=`<div class="card"><label class="flabel">分野</label><div class="chips" id="topic-chips">${['all',...topics].map(t=>`<button class="chip ${f.topic===t?'active':''}" data-topic="${esc(t)}">${t==='all'?'すべて':esc(t)}</button>`).join('')}</div>${mode==='weak'?'<p class="muted">要復習、不安あり、手動登録の順に出題します。要復習からの正解は一段ずつ進みます。</p>':`<label class="flabel">出題モード</label><div class="seg" id="filters">${[['all','標準'],['weak','弱点のみ'],['new','未学習のみ'],['wrong','間違えた']].map(([v,t])=>`<button data-filter="${v}" class="${v===f.filter?'active':''}">${t}</button>`).join('')}</div>`}<p class="muted">対象：${p.length}件（非表示は除く）</p>${btn('filtered','この条件で出題する','primary')}</div>${mode==='weak'?'':`<div class="card"><strong>問題番号を指定（${typeLabel[mode]}）</strong><label class="flabel" for="direct">問題番号</label><select id="direct">${options(Q.filter(q=>q.type===mode).map(q=>[q.id,q.id+' '+q.topic]))}</select><p class="muted">非表示も指定可能。通常学習の「前回の続き」は保持されます。</p>${btn('direct-start','指定した問題を解く','primary')}</div>`}<div id="topic-list">${topics.map(t=>`<button class="topiclink" data-start-topic="${esc(t)}" ${p.some(q=>q.topic===t)?'':'disabled'}><span class="tname">${esc(t)}</span><span class="tcnt">${p.filter(q=>q.topic===t).length}件 ›</span></button>`).join('')}</div>`;all('[data-topic]',panel).forEach(b=>b.onclick=()=>{f.topic=b.dataset.topic;home()});all('[data-filter]',panel).forEach(b=>b.onclick=()=>{f.filter=b.dataset.filter;home()});$('filtered').disabled=!p.length;$('filtered').onclick=()=>start(p,mode,typeLabel[mode]||'弱点攻略');if($('direct-start'))$('direct-start').onclick=()=>start([M[$('direct').value]],mode,'指定出題',true);all('[data-start-topic]',panel).forEach(b=>b.onclick=()=>start(p.filter(q=>q.topic===b.dataset.startTopic),mode,b.dataset.startTopic));}
+function home(){const map=dpT();dpPanel(Q.map(q=>[q,map.get(q.id),typeLabel[q.type],q.topic,S.sort[q.id]==='hidden']),S.history.length,' ／ 未採点 '+S.history.filter(x=>x.result==='pending').length+'件',(a,label)=>start(a,a[0].type,label));let h=S.history;$('today').textContent=h.filter(x=>day(new Date(x.time))===day()).length;$('total').textContent=h.length;$('weakleft').textContent=Q.filter(q=>weakness(q.id)).length;$('resume').disabled=!S.last;all('#modes button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));let panel=$('home-panel'),f=filters[mode];if(mode==='mock'){examHome();return}let p=pool();panel.innerHTML=`<div class="card"><label class="flabel">分野</label><div class="chips" id="topic-chips">${['all',...topics].map(t=>`<button class="chip ${f.topic===t?'active':''}" data-topic="${esc(t)}">${t==='all'?'すべて':esc(t)}</button>`).join('')}</div>${mode==='weak'?'<p class="muted">要復習、不安あり、手動登録の順に出題します。要復習からの正解は一段ずつ進みます。</p>':`<label class="flabel">出題モード</label><div class="seg" id="filters">${[['all','標準'],['weak','弱点のみ'],['new','未学習のみ'],['wrong','間違えた']].map(([v,t])=>`<button data-filter="${v}" class="${v===f.filter?'active':''}">${t}</button>`).join('')}</div>`}<p class="muted">対象：${p.length}件（非表示は除く）</p>${btn('filtered','この条件で出題する','primary')}</div>${mode==='weak'?'':`<div class="card"><strong>問題番号を指定（${typeLabel[mode]}）</strong><label class="flabel" for="direct">問題番号</label><select id="direct">${options(Q.filter(q=>q.type===mode).map(q=>[q.id,q.id+' '+q.topic]))}</select><p class="muted">非表示も指定可能。通常学習の「前回の続き」は保持されます。</p>${btn('direct-start','指定した問題を解く','primary')}</div>`}<div id="topic-list">${topics.map(t=>`<button class="topiclink" data-start-topic="${esc(t)}" ${p.some(q=>q.topic===t)?'':'disabled'}><span class="tname">${esc(t)}</span><span class="tcnt">${p.filter(q=>q.topic===t).length}件 ›</span></button>`).join('')}</div>`;all('[data-topic]',panel).forEach(b=>b.onclick=()=>{f.topic=b.dataset.topic;home()});all('[data-filter]',panel).forEach(b=>b.onclick=()=>{f.filter=b.dataset.filter;home()});$('filtered').disabled=!p.length;$('filtered').onclick=()=>start(p,mode,typeLabel[mode]||'弱点攻略');if($('direct-start'))$('direct-start').onclick=()=>start([M[$('direct').value]],mode,'指定出題',true);all('[data-start-topic]',panel).forEach(b=>b.onclick=()=>start(p.filter(q=>q.topic===b.dataset.startTopic),mode,b.dataset.startTopic));}
 function start(a,m,label,direct=false){if(!a.length)return alert('対象問題がありません。');session={ids:a.map(q=>q.id),idx:0,mode:m,label,direct,results:[]};if(!direct){S.last={ids:session.ids,idx:0,mode:m,label};save()}show('drill');render()}
 function newChart(c){
  const a=c.values,l=c.labels,s=c.series,colors=['#984b16','#356b8c','#46774d'];
@@ -437,7 +483,7 @@ function answer(a,r,picked){if(finished)return;finished=true;error('');let q=cur
 function done(){let a=session.results,graded=a.filter(x=>['1','0'].includes(x.result));$('question').innerHTML=`<strong>おつかれさまでした</strong><p>今回の解答 ${a.length}問 ／ 正解 ${graded.filter(x=>x.result==='1').length}問 ／ 自己採点待ち ${a.filter(x=>x.result==='pending').length}問</p>${btn('done-home','ホームへ戻る','primary')}`;$('done-home').onclick=()=>show(session.mode==='s'?'special':'home')}
 function special(){all('[data-sp]').forEach(b=>{b.classList.toggle('active',b.dataset.sp===spMode);b.textContent=b.dataset.sp+'（'+Q.filter(q=>q.format===b.dataset.sp).length+'）'});let t=$('sp-topic'),f=$('sp-filter');if(!t.options.length)t.innerHTML=options([['all','すべて'],...topics.map(t=>[t,t])]);let rows=Q.filter(q=>q.type==='s'&&q.format===spMode&&S.sort[q.id]!=='hidden'&&(t.value==='all'||q.topic===t.value)&&(f.value==='all'||f.value==='new'&&!entries(q.id).length||f.value==='wrong'&&['0','partial'].includes(entries(q.id).at(-1)?.result)||f.value==='weak'&&weakness(q.id)));$('sp-count').textContent='対象：'+rows.length+'問（非表示を除く）';$('sp-start').disabled=!rows.length;$('sp-start').onclick=()=>start(rows,'s','計算・記述');t.onchange=f.onchange=special;$('sp-list').innerHTML=rows.map(q=>`<button class="card sp-item" data-special="${q.id}"><strong>${q.id} ${esc(q.topic)}</strong><div class="preview">${esc(q.prompt)}</div><div class="muted">${entries(q.id).length?'解答済み':'未学習'}</div></button>`).join('')||'<div class="card muted">該当する問題がありません。</div>';all('[data-special]').forEach(b=>b.onclick=()=>start([M[b.dataset.special]],'s','計算・記述',true))}
 function rate(a){let g=a.filter(x=>['0','1'].includes(x.result));return g.length?Math.round(100*g.filter(x=>x.result==='1').length/g.length)+'%':'―'}function daysBack(n){let d=new Date();d.setDate(d.getDate()-n);return day(d)}function stats(){let h=S.history,ds={};h.forEach(x=>{let k=day(new Date(x.time));(ds[k]??=[]).push(x)});let keys=Object.keys(ds).sort(),minutes=h.reduce((a,x)=>a+x.seconds,0)/60,streak=0;while(ds[daysBack(streak)])streak++;let metrics=[['推定学習時間',Math.round(minutes)+'分'],['学習日数',keys.length+'日'],['連続学習日数',streak+'日'],['1日平均学習時間',Math.round(minutes/(keys.length||1))+'分'],['1日平均解答数',(h.length/(keys.length||1)).toFixed(1)+'問'],['全体正答率',rate(h)]];$('stats-hero').innerHTML=metrics.map(([k,v])=>`<div class="metric"><div class="label">${k}</div><div class="num">${v}</div></div>`).join('');all('#ranges button').forEach(b=>b.classList.toggle('active',+b.dataset.days===range));let days=Array.from({length:range},(_,i)=>daysBack(range-1-i)),counts=days.map(k=>ds[k]?.length||0),max=Math.max(1,...counts),w=560,base=145,step=520/range;let bars=counts.map((n,i)=>n?`<rect x="${30+i*step}" y="${base-110*n/max}" width="${Math.max(.6,step*.8)}" height="${110*n/max}" fill="#984b16"/>`:`<circle cx="${30+i*step+step/2}" cy="${base}" r="${Math.min(2,step/2)}" fill="#db9a37"/>`).join('');$('daily').innerHTML=`<div class="muted">${days[0]} ～ ${days.at(-1)}</div><div class="daily-kpis"><div>期間の総解答<b>${counts.reduce((a,b)=>a+b,0)}問</b></div><div>解答した日<b>${counts.filter(Boolean).length}日</b></div><div>解答なし<b>${counts.filter(n=>!n).length}日</b></div></div><svg class="daily-chart" viewBox="0 0 ${w} 175" role="img" aria-label="日別の解答数"><path d="M25 25V145H555" stroke="#b6a18b" fill="none"/><text x="4" y="30" font-size="11">${max}</text><text x="8" y="148" font-size="11">0</text>${bars}<text x="30" y="165" font-size="12">${days[0].slice(5)}</text><text x="550" y="165" text-anchor="end" font-size="12">${days.at(-1).slice(5)}</text></svg><div class="daily-caption">橙色の点＝解答なし。記録開始前も0問として表示します。</div><details class="daily-details"><summary>日ごとの解答数を確認</summary><table class="daily-table"><thead><tr><th>日付</th><th>解答数</th><th>正答率</th></tr></thead><tbody>${days.slice().reverse().map(k=>`<tr><td>${k}</td><td>${ds[k]?.length||0}</td><td>${rate(ds[k]||[])}</td></tr>`).join('')}</tbody></table></details>`;let recent=h.filter(x=>day(new Date(x.time))>=daysBack(6)),prev=h.filter(x=>day(new Date(x.time))>=daysBack(13)&&day(new Date(x.time))<daysBack(6));$('growth').innerHTML=`<div class="insight-item">直近7日：${recent.length}問・正答率 ${rate(recent)}<br>前の7日：${prev.length}問・正答率 ${rate(prev)}<div class="muted">解答のある期間同士で比較してください。</div></div>`;$('recent-days').innerHTML=keys.slice(-7).reverse().map(k=>`<div class="topicrow statrow"><span>${k}</span><span>${ds[k].length}問 / ${rate(ds[k])}</span></div>`).join('')||'<p class="muted">まだ記録がありません。</p>';$('by-type').innerHTML=['i','q','s'].map(t=>{let a=Q.filter(q=>q.type===t),b=h.filter(x=>M[x.id].type===t);return `<div class="topicrow"><strong>${typeLabel[t]}</strong><div class="statrow"><span>解答 ${b.length}回・学習済 ${new Set(b.map(x=>x.id)).size}/${a.length}</span><span>${rate(b)}</span></div><div class="muted">弱点残り ${a.filter(q=>weakness(q.id)).length}件／非表示 ${a.filter(q=>S.sort[q.id]==='hidden').length}件</div></div>`}).join('');$('by-topic').innerHTML=topics.map(t=>{let a=Q.filter(q=>q.topic===t),b=h.filter(x=>M[x.id].topic===t),n=new Set(b.map(x=>x.id)).size;return `<div class="topicrow"><div class="statrow"><strong>${esc(t)}</strong><span>${rate(b)}</span></div><div class="bar"><div style="width:${n/a.length*100}%"></div></div><div class="muted">学習済 ${n}/${a.length}問・解答 ${b.length}回</div></div>`}).join('')}
-function history(){let t=$('hist-type').value,r=$('hist-result').value,a=S.history.slice().reverse().filter(x=>(t==='all'||M[x.id].type===t)&&(r==='all'||x.result===r)),size=20;page=Math.max(0,Math.min(page,Math.ceil(a.length/size)-1));$('history-list').innerHTML=`<p class="muted">${a.length}件</p>`+a.slice(page*size,(page+1)*size).map((x,i)=>{let q=M[x.id],n=S.history.indexOf(x);return `<div class="history-item"><div class="muted">${esc(new Date(x.time).toLocaleString('ja-JP'))} ／ ${esc(q.id)} ／ ${esc(typeLabel[q.type])}</div><strong>${({'1':'正解','0':'不正解',partial:'一部できた',pending:'未自己採点'})[x.result]}</strong><p>${esc(q.prompt)}</p><details><summary>答案・解説を見る</summary><div class="answerbox">自分の答案：${esc(x.answer)}\n解説：${esc(q.explanation)}${q.steps.length?'\n解き方：\n'+q.steps.map((s,i)=>(i+1)+'. '+s).join('\n'):''}${x.note?'\n復習メモ：'+esc(x.note):''}</div>${q.format==='記述式'?`<div class="answerbox">解答例：${esc(q.correct)}</div><label class="flabel">自己採点を変更</label><select data-grade="${n}">${options([['pending','未自己採点'],['1','できた'],['partial','一部できた'],['0','できなかった']])}</select>`:''}</details><div class="btnrow"><button data-retry="${q.id}">解き直す</button><button data-weak="${q.id}">${S.sort[q.id]==='weak'?'弱点解除':'弱点にする'}</button></div></div>`}).join('');all('[data-grade]').forEach(b=>{let x=S.history[+b.dataset.grade];b.value=x.result;b.onchange=()=>{x.result=b.value;save();history()}});$('hist-prev').disabled=page===0;$('hist-next').disabled=(page+1)*size>=a.length;all('[data-retry]').forEach(b=>b.onclick=()=>start([M[b.dataset.retry]],M[b.dataset.retry].type,'履歴から出題',true));all('[data-weak]').forEach(b=>b.onclick=()=>{let id=b.dataset.weak;mark(id,S.sort[id]==='weak'?'none':'weak');history()});all('[data-sort]').forEach(b=>b.classList.toggle('active',b.dataset.sort===sortMode));let list=Q.filter(q=>sortMode==='flag'?S.flags[q.id]:S.sort[q.id]===sortMode);$('sorted').innerHTML=list.map(q=>`<div class="topicrow"><div>${q.id} ${esc(q.prompt)}</div><button data-clear="${q.id}">解除する</button></div>`).join('')||'<p class="muted">該当なし</p>';all('[data-clear]').forEach(b=>b.onclick=()=>{let id=b.dataset.clear;if(sortMode==='flag')delete S.flags[id];else delete S.sort[id];save();history()})}
+function history(){const dpMap=dpT();let t=$('hist-type').value,r=$('hist-result').value,a=S.history.slice().reverse().filter(x=>(t==='all'||M[x.id].type===t)&&(r==='all'||x.result===r)),size=20;page=Math.max(0,Math.min(page,Math.ceil(a.length/size)-1));$('history-list').innerHTML=`<p class="muted">${a.length}件</p>`+a.slice(page*size,(page+1)*size).map((x,i)=>{let q=M[x.id],n=S.history.indexOf(x);return `<div class="history-item"><div class="muted">${esc(new Date(x.time).toLocaleString('ja-JP'))} ／ ${esc(q.id)} ／ ${esc(typeLabel[q.type])}</div><strong>${({'1':'正解','0':'不正解',partial:'一部できた',pending:'未自己採点'})[x.result]}</strong>${dpNow(dpMap.get(x.id))}<p>${esc(q.prompt)}</p><details><summary>答案・解説を見る</summary><div class="answerbox">自分の答案：${esc(x.answer)}\n解説：${esc(q.explanation)}${q.steps.length?'\n解き方：\n'+q.steps.map((s,i)=>(i+1)+'. '+s).join('\n'):''}${x.note?'\n復習メモ：'+esc(x.note):''}</div>${q.format==='記述式'?`<div class="answerbox">解答例：${esc(q.correct)}</div><label class="flabel">自己採点を変更</label><select data-grade="${n}">${options([['pending','未自己採点'],['1','できた'],['partial','一部できた'],['0','できなかった']])}</select>`:''}</details><div class="btnrow"><button data-retry="${q.id}">解き直す</button><button data-weak="${q.id}">${S.sort[q.id]==='weak'?'弱点解除':'弱点にする'}</button></div></div>`}).join('');all('[data-grade]').forEach(b=>{let x=S.history[+b.dataset.grade];b.value=x.result;b.onchange=()=>{x.result=b.value;save();history()}});$('hist-prev').disabled=page===0;$('hist-next').disabled=(page+1)*size>=a.length;all('[data-retry]').forEach(b=>b.onclick=()=>start([M[b.dataset.retry]],M[b.dataset.retry].type,'履歴から出題',true));all('[data-weak]').forEach(b=>b.onclick=()=>{let id=b.dataset.weak;mark(id,S.sort[id]==='weak'?'none':'weak');history()});all('[data-sort]').forEach(b=>b.classList.toggle('active',b.dataset.sort===sortMode));let list=Q.filter(q=>sortMode==='flag'?S.flags[q.id]:S.sort[q.id]===sortMode);$('sorted').innerHTML=list.map(q=>`<div class="topicrow"><div>${q.id} ${esc(q.prompt)}</div><button data-clear="${q.id}">解除する</button></div>`).join('')||'<p class="muted">該当なし</p>';all('[data-clear]').forEach(b=>b.onclick=()=>{let id=b.dataset.clear;if(sortMode==='flag')delete S.flags[id];else delete S.sort[id];save();history()})}
 
 function lessonMarkup(id,inline=false){let l=L[id];if(!l)return '';let content=`<div class="lesson-definition">${esc(l.definition)}</div>${l.formula?`<div class="formula-box"><strong>公式・基本手順</strong><div>${esc(l.formula)}</div></div>`:''}<p><strong>具体例</strong><br>${esc(l.example)}</p><div class="tipbox"><strong>覚え方のコツ・注意点</strong><p class="tiptext">${esc(l.tip)}</p></div>`;return inline?`<details class="lesson-inline"><summary>基礎から確認：${esc(l.title)}</summary>${content}</details>`:`<article class="card lesson-card"><span class="tag">${esc(l.topic)}</span><h2>${esc(l.title)}</h2>${content}<button class="sub" data-practice="${id}">この知識の問題を解く</button></article>`;}
 function renderLessons(){let select=$('lesson-topic');if(!select.options.length)select.innerHTML=options([['all','すべて'],...topics.map(t=>[t,t])]);let t=select.value,needle=$('lesson-search').value.normalize('NFKC').trim().toLowerCase();let rows=Object.entries(L).filter(([id,l])=>(t==='all'||l.topic===t)&&Object.values(l).join(' ').normalize('NFKC').toLowerCase().includes(needle));$('lesson-list').innerHTML=rows.map(([id])=>lessonMarkup(id)).join('')||'<div class="card muted">該当する用語がありません。</div>';all('[data-practice]').forEach(b=>b.onclick=()=>{let candidates=Q.filter(q=>q.lesson===b.dataset.practice&&S.sort[q.id]!=='hidden');if(!candidates.length)return alert('出題できる問題がありません。');start(shuffle(candidates), 'q','基礎復習',true);});}
