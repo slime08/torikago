@@ -233,7 +233,20 @@
 <!-- Audit225: real property registration; 38 statutory limbs finalized. -->
 <!-- Audit226: real property registration; 32 limbs finalized with statutes, schedules and official circulars. -->
 <!-- Audit236: supplemental judgments and statutes; 14 limbs finalized; 5 held or not individually reviewed. -->
-</head>
+<style>
+#wb-preview>summary,.wb-compare summary{cursor:pointer;font-weight:700;color:#175c48;padding:12px 4px}
+.wb-compare{margin:14px 0;overflow-wrap:anywhere}
+.wb-compare select{width:100%;min-width:0;max-width:100%;font-size:15px}
+.wb-check{margin:12px 0;border:1px solid #cdded6;border-radius:10px;overflow:hidden}
+.wb-check[hidden]{display:none}
+.wb-check h4{background:#f3f6f5;margin:0;padding:8px 12px;font-size:15px}
+.wb-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+.wb-key,.wb-mine{padding:12px;min-width:0;line-height:1.6}
+.wb-key{background:#ecf8f1;color:#144333}
+.wb-key .wb-links{display:flex;flex-wrap:wrap;margin:8px 0 0;gap:6px}
+.wb-key a{font-size:14px;text-decoration:underline}
+.wb-mine .muted{margin-top:7px;font-size:13px}
+</style></head>
 <body>
 <header>
   <span class="appname">司法書士 過去問ドリル</span>
@@ -254,7 +267,7 @@
       <button class="bigbtn cont" id="btn-continue">前回の続き</button>
       <button class="bigbtn rand" id="btn-random">ランダム出題</button>
     </div>
-    <div class="card"><button class="sub" id="wb-open">記述式過去問 β版（令和3～8年度・12問）</button><p class="muted" style="margin-bottom:0">公式問題PDFを見ながら登記答案を入力・自己採点できます。非公式の学習用参考論点です。</p></div>
+    <div class="card"><button class="sub" id="wb-open">記述式過去問 β版（令和3～8年度・12問）</button><p class="muted" style="margin-bottom:0">公式問題PDFを見ながら登記答案を入力・自己採点できます。全12問の解答例を欄ごとに確認できます。</p></div>
     <div class="seg modetabs" id="home-modetabs" style="margin-bottom:12px;">
       <button data-hmode="obo" class="active">一問一答</button>
       <button data-hmode="choice">択一式</button>
@@ -508,7 +521,7 @@
   </section>
   <!-- ===== 設定 ===== -->
   <section id="view-written" class="hidden">
-<div class="card"><strong>記述式過去問 β版</strong><p class="wb-alert">公式の模範解答ではありません。法務省の問題・答案用紙・出題趣旨は公式資料ですが、当ドリルの参考論点・自己採点は非公式です。実際の答案用紙の完全再現や現行法対応は未確認です。公式PDFで問題と別紙を確認して解いてください。</p><label for="wb-select">年度・科目</label><select id="wb-select"></select><div id="wb-links" class="wb-links"></div><div class="wb-actions"><button id="wb-history-open" class="sub">過去の答案を見る</button><button id="wb-new" class="ghost">新しい答案を作る</button></div><p class="muted">入力原文をそのまま保存します。登記不要の場合は該当欄に明記してください。空白のみの答案は提出できません。下書きは保存ボタン・問題切替・記述式画面からの移動時に端末に保存します。ページを閉じる前には保存ボタンを押してください。</p></div>
+<div class="card"><strong>記述式過去問 β版</strong><p class="wb-alert">出題当時の非公式解答例です。法務省の問題冊子と別紙を開いて解いてください。</p><label for="wb-select">年度・科目</label><select id="wb-select"></select><div id="wb-links" class="wb-links"></div><div class="wb-actions"><button id="wb-history-open" class="sub">過去の答案を見る</button><button id="wb-new" class="ghost">新しい答案を作る</button></div><p class="muted">入力原文をそのまま保存します。登記不要の場合は該当欄に明記してください。空白のみの答案は提出できません。下書きは保存ボタン・問題切替・記述式画面からの移動時に端末に保存します。ページを閉じる前には保存ボタンを押してください。</p></div>
 <div class="card wb-fields" id="wb-form"></div><div class="card"><div id="wb-status" class="wb-status" role="status"></div><div class="wb-actions"><button id="wb-draft" class="sub">下書きを保存</button><button id="wb-submit" class="primary">答案を提出する</button></div></div><div id="wb-review" class="card hidden"></div>
 </section>
 <section id="view-settings" class="hidden">
@@ -2671,7 +2684,7 @@ function wbFlushDraft(){if(!wbDraftDirty)return true;const ok=saveStore();if(ok)
 function wbCollect(){const fields={};document.querySelectorAll("#wb-form textarea").forEach(e=>fields[e.dataset.wkey]=e.value);return fields;}
 function wbStash(){if($("wb-form").querySelector("textarea"))store.writtenBeta.drafts[wbCurrent]=wbCollect();}
 function wbRender(id){
- const q=wbQ(id);if(!q)return;wbCurrent=id;wbDraftDirty=false;$("wb-select").value=id;$("wb-status").textContent="";$("wb-review").classList.add("hidden");$("wb-review").replaceChildren();
+ const q=wbQ(id);if(!q)return;wbCurrent=id;wbDraftDirty=false;wbPreview(q);$("wb-select").value=id;$("wb-status").textContent="";$("wb-review").classList.add("hidden");$("wb-review").replaceChildren();
  $("wb-links").replaceChildren(wbLink("法務省：午後の問題冊子（PDF・別紙を含む）",q.paper||"https://www.moj.go.jp/content/001444127.pdf"),wbLink("法務省：当該答案用紙（PDF）",q.sheet),wbLink("法務省：年度別試験資料",q.index||"https://www.moj.go.jp/MINJI/minji05_00697.html"));
  const form=$("wb-form");form.replaceChildren();form.append(wbText("strong","答案入力（参考欄構成）"));const draft=store.writtenBeta.drafts[id]||{};
  q.groups.forEach((g,gi)=>{const div=document.createElement("div");div.className="wb-group";div.append(wbText("h3",g.title));g.fields.forEach((name,fi)=>{const k=gi+":"+fi, eid="wb-f-"+gi+"-"+fi;const label=wbText("label",name);label.htmlFor=eid;const ta=document.createElement("textarea");ta.id=eid;ta.dataset.wkey=k;ta.maxLength=12000;ta.value=draft[k]||"";const count=wbText("div",ta.value.length+" / 12000文字","wb-count");ta.addEventListener("input",()=>{count.textContent=ta.value.length+" / 12000文字";ta.classList.remove("wb-invalid");wbStash();wbDraftDirty=true;});div.append(label,ta,count);});form.append(div);});
@@ -2687,11 +2700,66 @@ function wb07Review(q){
  root.append(wbText("h4","独自の部分解答例・初学者向け解説（非公式）"),wbText("p","全欄の模範答案ではありません。例示した別事例の数字は過去問の答えではありません。公式原本・出題時法令の全体照合は未完了です。","wb-alert"));
  r.sections.forEach(s=>{root.append(wbText("h4",s.heading),wbText("div",s.body,"wb-raw"));});const links=document.createElement("div");links.className="wb-links";r.sources.forEach(x=>links.append(wbLink(...x)));root.append(wbText("h4","追加解説の参照資料"),links);return root;
 }
-function wbReference(q){const d=document.createElement("div");d.append(wbText("p","非公式の参考論点（完全な模範答案・公式採点基準ではありません）","wb-alert"));const list=document.createElement("ul");q.points.forEach(p=>list.append(wbText("li",p)));d.append(list,wbText("h4","覚え方のコツ"),wbText("p",q.tip),wb07Review(q),wbText("h4","公式資料・外部の非公式解答例"));const links=document.createElement("div");links.className="wb-links";links.append(wbLink(q.purposeLabel||"法務省：記述式の出題趣旨（PDF）",q.purpose||"https://www.moj.go.jp/content/001447180.pdf"));q.examples.forEach(x=>links.append(wbLink(...x)));d.append(links,wbText("p","外部解答例の本文は転載していません。出題時法令の確認・答案用紙原本照合は未完了です。","muted"));return d;}
-function wbAttemptView(a,withReference=true){const q=wbQ(a.id),d=document.createElement("div");if(!q){d.append(wbText("p","収録外の答案ID："+a.id));for(const [k,v] of Object.entries(a.fields))d.append(wbText("h4",k),wbText("div",v,"wb-raw"));}else{q.groups.forEach((g,gi)=>{d.append(wbText("h4",g.title));g.fields.forEach((name,fi)=>{d.append(wbText("div",name,"muted"),wbText("div",a.fields[gi+":"+fi]||"（未記入）","wb-raw"));});});if(withReference)d.append(wbReference(q));}
+function wbKey(id){return {"r7-pm36-w": [[[1], "誤りは③。本人確認情報などを登記官が認めなければ、事前通知の手続に進む。"], [[1], "甲の1番はAの住所を先に直す。令和2年8月8日の住所移転で1,000円。"], [[1], "3番仮登記を本登記にする。令和7年6月3日の売買で全員の持分がCへ移る。義務者側はA・D・I、税額は2万円。"], [[1], "追加の申請は不要。"], [[2], "乙は弁済で消えた債権質を先に抹消する。対象は2番付記1号。令和7年6月30日、1,000円。"], [[2], "売買で1番の賃借権がYから株式会社空へ移る。令和7年7月4日、16万円。"], [[2], "同日の債権譲渡で2番の抵当権も移転する。1万5,200円。"]], "r7-pm37-w": [[[1], "募集株式の発行後は18,500株、資本金1億円。Fの解任と会計監査人の変更も申請する。税額は29万円。"], [[2], "Hの選任は登記できない。選任権がある種類株主の総会で決議していないため。"], [[2, 3], "種類株式の定めと監査役設置会社の定めを廃止し、監査等委員会へ移行。役員変更を含め7万円。"], [[3], "Jを支配人に選ぶ権限を委任できていない。委任のために社外取締役を追加する案か、定款を変更する案を書く。"], [[3], "Dは改姓登記と旧姓併記を検討。Mは社外性を失うため、その登記と社外の監査等委員1人の補充を検討する。"]], "r8-pm36-w": [[[1], "2番の共有者2人の住所を先に変更。平成16年3月16日、2,000円。"], [[1], "和夫の持分2分の1を公子へ。令和7年12月16日の財産分与で12万5,000円。"], [[1], "3件目の申請は不要。"], [[2], "1番の抵当権者について、本店移転と商号変更をまとめて申請する。"], [[2], "債務者の住所を変更する。原因は平成16年3月16日の住所移転。"], [[2], "令和8年1月15日の免責的債務引受で、債務者を白戸公子に変更する。"], [[2], "4件目の申請は不要。"], [[3], "1番根抵当権の元本は令和8年4月24日に確定。税額は1,000円。"], [[3], "確定後の6月25日に代位弁済。1番根抵当権を小林良子へ移転する。5万4,000円。"], [[3], "3件目の申請は不要。"]], "r8-pm37-w": [[[1], "証明書から拾うのは会社法人等番号。"], [[1], "目的の変更、代表者の交代、代表者の住所変更を申請。税額は6万円。"], [[1], "議決権数はAが550個、Fが200個。"], [[2, 3], "無償割当て、支店移転、役員・機関の変更を記載。新株予約権は行使期間満了で処理する。税額は12万円。"], [[3], "議決権数はAが1,000個、Hが260個。"], [[3], "減資は官報公告が欠ける。新株予約権の消却は書面決議を認める定款規定がない。どちらも登記できない。"]], "r5-pm36-w": [[[1], "令和2年8月8日の譲渡担保契約解除で2番の所有権を抹消。1,000円。"], [[1], "1番の所有者の住所を変更する。1,000円。"], [[1], "所有権を移転する。税額は15万2,500円。"], [[1], "4件目の申請は不要。"], [[1], "対抗できない。譲渡担保の解除だけでは、先に登記を得た第三者に所有権の復帰を主張できない。"], [[2], "令和4年12月4日のAの相続で1番抵当権の連帯債務者を変更。1,000円。"], [[2], "C・Dの免責的債務引受は令和5年5月21日。相続とは別件で変更する。1,000円。"], [[2], "1番抵当権の効力を所有権全体へ広げる。付記で申請し、1,500円。"], [[3], "2番と3番の順位を変更する。税額は2,000円。"], [[3], "配当の合計600万円をXに300万円、Yに200万円、Zに100万円と配分する。"], [[3], "令和6年2月14日の代位を1番抵当権に付記する。代位者はY、義務者はX。"]], "r5-pm37-w": [[[1, 2], "役員・会計監査人の変更と名古屋の支店設置。税額は9万円。就任承諾の内訳は4ページも参照。"], [[2], "（1）は4,000、（2）は3,000。"], [[2, 3, 4], "取締役変更、吸収分割、募集株式発行を区別。資本金は3,500万円になり、税額は18万5,000円。"], [[4], "株式数は合同会社Xが4,200株、コスモ株式会社が2,000株、Nが1,900株、株式会社Qが900株。"]], "r3-pm36-w": [[[1], "1番の所有者について商号と本店を変更する。税額は1,000円。"], [[1], "令和3年6月1日の会社分割で所有権がこまちからはやぶさへ移る。15万7,000円。"], [[1], "3件目の申請は不要。"], [[2], "根抵当権の債務者の商号・本店を修正する。2,000円。"], [[2], "会社分割により1番根抵当権の債務者を変更する。2,000円。"], [[2], "共同根抵当権を分割して譲渡する。分ける極度額は1,500万円。税額は3万円。"], [[2], "4件目の申請は不要。"], [[3], "（あ）は担保する債権の範囲を変更。会社分割で承継した債務を含める。"], [[3], "（い）は債務者を株式会社はやぶさに変更する。"], [[3], "3件目の申請は不要。"], [[4], "はやぶさの株主総会で承認を得て議事録を添付する。買主が成立後に事業用財産を取得する事後設立に当たるため。"]], "r3-pm37-w": [[[5, 6], "会計監査人の変更と株主名簿管理人の設置、新株予約権1,300個の発行を申請する。"], [[7, 8], "新株予約権は減少後1,100個。譲渡制限の変更と役員の異動も記載する。税額は6万円。"], [[9], "支配人の選任は登記できない。取締役会が自ら決める事項を代表取締役に任せたため。"]], "r4-pm36-w": [[[1], "1番の名義人の住所を平成23年3月1日の移転に合わせる。1,000円。"], [[1], "令和2年7月1日の遺贈で石川洋平に移転する。"], [[1], "3件目の申請は不要。"], [[2], "乙建物の所有権を保存する。原因欄は「なし」。"], [[2], "遺産分割で配偶者居住権を設定。令和4年3月2日から20年または権利者死亡までの短い方とし、第三者の使用・収益を認める特約も記載する。"], [[2], "3件目の申請は不要。"], [[3], "令和3年4月1日の合併で1番根抵当権を移転する。"], [[3], "令和4年4月4日の弁済で1番根抵当権を抹消する。1,000円。"], [[3], "3件目の申請は不要。"], [[4], "相続登記はできない。委任終了で名義を戻しても、実質的には地域団体の財産であり、個人の相続財産に入らない。"]], "r4-pm37-w": [[[5], "役員変更、本店移転、減資、取得条項の発動を整理する。変更後の資本金は1,000万円。"], [[6], "消却後は普通株式27,000株のみ。発行済株式の総数も27,000株。"], [[7], "代表社員の住所と業務執行社員・代表社員が変わる。資本金は1,280万円、税額は4万円。"], [[8], "記載するのは株式会社ホームショー、H、M、K。"]], "r6-pm36-w": [[[1], "所有者はA。増築部分だけでは独立した建物にならず、元の建物に付合する。"], [[1], "解除で1番抵当権を抹消。令和6年2月22日、2,000円。"], [[1], "令和6年3月25日の代物弁済でXが持分10分の7を取得する。"], [[1], "令和6年4月1日に抵当権を設定。債権額は900万円、税額は3万6,000円。"], [[2], "亡Aの住所を先に変更する。令和4年5月2日の住所移転で1,000円。"], [[2], "令和6年1月20日の遺贈によりXに所有権を移転する。16万4,000円。"], [[2], "A＝現に、B＝相続人、C＝相続財産の清算人、D＝自己の財産におけるのと同一、E＝保存。"], [[3], "住所移転と相続人不存在による氏名変更をまとめる。申請人は亡Aの相続財産清算人。1,000円。"]], "r6-pm37-w": [[[4, 5], "公告方法を電子公告に変更。監査役設置会社の定めを廃止し、会計参与を置く。増資後の発行済株式は174,500株。"], [[6, 7], "役員変更と責任限定契約の定め、株式交付を申請する。交付後は176,900株。税額は6万円。"], [[8], "責任免除の規定は登記できない。監査役を置かなくなったため、監査役設置会社としての要件を満たさない。"]]}[id]}
+function wbCompare(q,fields){
+ const root=wbText('div','','wb-compare'),rows=wbKey(q.id);
+ root.append(wbText('strong',q.title),wbText('p','非公式解答例の要点です。添付書面・通数などの詳細は各欄の出典で照合してください。','muted'));
+ const nav=wbText('div','','wb-actions');
+ const select=document.createElement('select');select.setAttribute('aria-label','照合する答案欄');
+ select.add(new Option('すべての欄',''));
+ const cards=[];
+ q.groups.forEach((g,i)=>{
+  const [pages,answer]=rows[i];
+  const card=wbText('section','','wb-check');
+  select.add(new Option(g.title,String(i)));
+  card.append(wbText('h4',g.title));
+  const columns=wbText('div','','wb-pair');
+  const sample=wbText('div','','wb-key');
+  sample.append(wbText('strong','解答例の要点'),wbText('div',answer));
+  const refs=wbText('div','','wb-links');
+  const external=q.examples[0][1],pdf=external.endsWith('.pdf');
+  const source=pdf?(external.includes('tatsumi')?'辰已法律研究所':'クレアール'):'みとみ';
+  for(const page of pages){
+   const url=pdf?external+'#page='+page:new URL(String(page).padStart(2,'0')+'.png',external).href;
+   refs.append(wbLink(source+'の解答例 '+(pdf?'p.'+page:'画像'+page)+' ↗',url))
+  }
+  sample.append(refs);columns.append(sample);
+  if(fields){
+   const mine=wbText('div','','wb-mine');mine.append(wbText('strong','あなたの答案'));
+   let filled=false;
+   g.fields.forEach((name,j)=>{
+    const value=fields[i+':'+j];
+    if(value?.trim()){filled=true;mine.append(wbText('div',name,'muted'),wbText('div',value,'wb-raw'))}
+   });
+   if(!filled)mine.append(wbText('div','未記入','muted'));
+   else{
+    const empty=g.fields.filter((name,j)=>!fields[i+':'+j]?.trim());
+    if(empty.length)mine.append(wbText('div','空欄　'+empty.join('、'),'muted'))
+   }
+   columns.append(mine)
+  }
+  card.append(columns);cards.push(card)
+ });
+ select.onchange=()=>cards.forEach((c,i)=>c.hidden=select.value!==''&&Number(select.value)!==i);
+ nav.append(select);root.append(nav,...cards);
+ const detail=document.createElement('details');
+ detail.append(wbText('summary','詳しい論点・覚え方・出題趣旨'));
+ for(const text of q.points)detail.append(wbText('p',text));
+ detail.append(wbText('p',q.tip),wbLink(q.purposeLabel||'法務省の出題趣旨',q.purpose||'https://www.moj.go.jp/content/001447180.pdf'));
+ if(WB07_REVIEW[q.id])detail.append(wb07Review(q));root.append(detail);return root
+}
+function wbPreview(q){
+ const old=$('wb-preview');if(old)old.remove();
+ const panel=document.createElement('details');panel.id='wb-preview';
+ panel.append(wbText('summary','解答例を見る（提出不要）'));
+ panel.ontoggle=()=>{if(panel.open&&panel.children.length===1)panel.append(wbCompare(q))};
+ $('wb-links').after(panel)
+}
+
+function wbAttemptView(a,withReference=true){const q=wbQ(a.id),d=document.createElement("div");if(!q){d.append(wbText("p","収録外の答案ID："+a.id));for(const [k,v] of Object.entries(a.fields))d.append(wbText("h4",k),wbText("div",v,"wb-raw"));}else{d.append(wbCompare(q,a.fields));}
  const label=wbText("label","自己採点（公式得点ではありません）");const select=document.createElement("select");select.setAttribute("aria-label","自己採点");[["","未採点"],["good","できた"],["partial","一部できた"],["bad","できなかった"]].forEach(([v,t])=>{const opt=wbText("option",t);opt.value=v;select.append(opt);});select.value=a.self||"";const note=document.createElement("textarea");note.className="wb-note";note.maxLength=4000;note.setAttribute("aria-label","復習メモ");note.placeholder="誤りの理由・書き忘れ・次回の注意点";note.value=a.note;const status=wbText("p","","wb-status");const btn=wbText("button","自己採点・メモを保存","sub");btn.addEventListener("click",()=>{a.self=select.value||null;a.note=note.value;const ok=saveStore();status.textContent=ok?"更新しました（新しい提出は作成しません）。":"端末への保存に失敗しました。設定からバックアップしてください。";const detail=d.closest("details");if(detail)detail.querySelector("summary").textContent=(q?q.title:a.id)+"／"+wbLabel(a.self)+"／"+new Date(a.time).toLocaleString("ja-JP");});d.append(label,select,wbText("div","復習メモ（任意）","muted"),note,btn,status);return d;}
 function wbSubmit(){const fields=wbCollect();if(!Object.values(fields).some(v=>v.trim())){$("wb-status").textContent="答案を入力してください。空白のみでは提出できません。";$("wb-form").querySelector("textarea").focus();return;}if(Object.values(fields).some(v=>v.length>12000)){$("wb-status").textContent="1欄12000文字以内にしてください。";return;}
- const a={uid:"w-"+Date.now()+"-"+Math.random().toString(36).slice(2),id:wbCurrent,time:Date.now(),fields,self:null,note:""};store.writtenBeta.attempts.push(a);delete store.writtenBeta.drafts[wbCurrent];const ok=saveStore();wbRender(wbCurrent);$("wb-status").textContent=ok?"提出済み。参考論点と比較し、自己採点してください。":"提出をメモリに保持しましたが保存に失敗しました。設定からバックアップしてください。";const review=$("wb-review");review.classList.remove("hidden");review.append(wbText("h3","提出した答案・振り返り"),wbAttemptView(a));review.scrollIntoView({block:"start"});}
+ const a={uid:"w-"+Date.now()+"-"+Math.random().toString(36).slice(2),id:wbCurrent,time:Date.now(),fields,self:null,note:""};store.writtenBeta.attempts.push(a);delete store.writtenBeta.drafts[wbCurrent];const ok=saveStore();wbRender(wbCurrent);$("wb-status").textContent=ok?"提出済み。欄ごとに解答例と照合し、最後に自己採点してください。":"提出をメモリに保持しましたが保存に失敗しました。設定からバックアップしてください。";const review=$("wb-review");review.classList.remove("hidden");review.append(wbText("h3","答え合わせ"),wbAttemptView(a));review.scrollIntoView({block:"start"});}
 function wbHistory(){const wrap=$("wb-hlist"),f=$("wb-hfilter").value;wrap.replaceChildren();const rows=store.writtenBeta.attempts.slice().reverse().sort((a,b)=>b.time-a.time).filter(a=>f==="all"||(a.self||"ungraded")===f);if(!rows.length){wrap.textContent="該当する記述式答案はありません。";return;}rows.forEach(a=>{const q=wbQ(a.id),d=document.createElement("details"),summary=wbText("summary",(q?q.title:a.id)+"／"+wbLabel(a.self)+"／"+new Date(a.time).toLocaleString("ja-JP"));d.append(summary);d.addEventListener("toggle",()=>{if(d.open&&d.children.length===1){d.append(wbAttemptView(a));const b=wbText("button","この問題を解き直す（別答案）","sub");b.disabled=!q;b.addEventListener("click",()=>{if(store.writtenBeta.drafts[a.id]&&Object.values(store.writtenBeta.drafts[a.id]).some(v=>v.trim())&&!confirm("現在の下書きを消去して新しい答案を作成しますか？"))return;delete store.writtenBeta.drafts[a.id];const ok=saveStore();wbOpen(a.id);$("wb-status").textContent=ok?"新しい答案を作成できます。":"下書きの消去を端末に保存できませんでした。バックアップしてください。";});d.append(b);}});wrap.append(d);});}
 function wbStats(){const rows=store.writtenBeta.attempts,wrap=$("wb-stats");wrap.replaceChildren();[["提出数",rows.length],["未採点",rows.filter(a=>!a.self).length],["できた",rows.filter(a=>a.self==="good").length],["一部できた",rows.filter(a=>a.self==="partial").length],["できなかった",rows.filter(a=>a.self==="bad").length],["演習済み問題",new Set(rows.map(a=>a.id)).size]].forEach(([k,v])=>{const d=wbText("div",k);d.append(wbText("strong",String(v)));wrap.append(d);});}
 function wbInit(){wbBank().slice().sort((a,b)=>Number(b.id.slice(1,2))-Number(a.id.slice(1,2))||a.id.localeCompare(b.id)).forEach(q=>{const o=wbText("option",q.title);o.value=q.id;$("wb-select").append(o);});$("wb-select").addEventListener("change",()=>{const id=$("wb-select").value;const ok=wbFlushDraft();wbRender(id);if(!ok)$("wb-status").textContent="前の下書きをメモリに保持しましたが保存できませんでした。バックアップしてください。";});["wb-open","wb-stats-open"].forEach(id=>$(id).addEventListener("click",()=>wbOpen()));$("wb-history-open").addEventListener("click",()=>{$("hist-type").value="w";historyPage=0;renderHistory();show("history");});$("wb-hfilter").addEventListener("change",wbHistory);$("wb-draft").addEventListener("click",()=>{wbStash();const ok=saveStore();if(ok)wbDraftDirty=false;$("wb-status").textContent=ok?"下書きを保存しました。":"保存できませんでした。設定からバックアップしてください。";});$("wb-new").addEventListener("click",()=>{if(Object.values(wbCollect()).some(v=>v.trim())&&!confirm("現在の下書きを消去しますか？"))return;delete store.writtenBeta.drafts[wbCurrent];wbRender(wbCurrent);$("wb-status").textContent=saveStore()?"新しい答案を作成できます。":"保存に失敗しました。バックアップしてください。";});$("wb-submit").addEventListener("click",wbSubmit);}
