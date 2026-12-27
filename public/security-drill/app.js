@@ -25,13 +25,33 @@ function dpReplay(rows){
  }
  return map
 }
+const dpStages=[
+  ["未学習","#687c96","M6 9h2m4 0h2M7 14h6"],
+  ["要復習","#d64436","M5 7l3 2-3 1m10-3-3 2 3 1M6 15q4-5 8 0"],
+  ["不安あり","#ad7100","M6 8v1m8-1v1M7 14l6-1M4 5l3 1m6 0 3-1"],
+  ["覚えた","#138064","M6 8v1m8-1v1M6 12q4 5 8 0"],
+  ["完璧","#2867cf","M5 9q1.5-3 3 0m4 0q1.5-3 3 0M6 12q4 6 8 0zM18 1v5m-2.5-2.5h5"],
+  ["判定保留","#7553a9","M7 7a3 3 0 1 1 4 3q-1 .4-1 2M10 15v.3"]
+];
+function dpStageLabel(stage){
+  const [name,tone,face]=dpStages[stage<0?5:stage];
+  return '<span class="m-label" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-weight:600"><svg class="m-face" style="width:22px;height:22px;flex:none;color:var(--tone);--tone:'+tone+'" viewBox="-1 -1 23 23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor" fill-opacity=".08"/><path d="'+face+'"/></svg>'+name+'</span>';
+}
+function dpBadge(root,before,after){
+ const badge=document.createElement('span');
+ badge.className='dp-result-stage';
+ badge.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border-radius:10px;background:#f0f4f8;color:#213854;font-size:14px;vertical-align:middle;line-height:1.5';
+ badge.innerHTML=(before===after?'':'<span style="color:#51647a;font-size:12px">'+dpStages[before<0?5:before][0]+' → </span>')+dpStageLabel(after);
+ root.querySelector('.dp-result-stage')?.remove();
+ root.append(badge);
+}
 function dpPanel(values,n,unit,extra=''){
  const c=[0,0,0,0,0,0],total=values.length;
  for(const s of values)c[s===-1?5:s||0]++;
- const label=['未学習','要復習','不安あり','覚えた','完璧','判定保留'],color=['#728297','#d14636','#ac7204','#138268','#3068b9','#826495'];
+ const color=dpStages.map(s=>s[1]);
  const root=document.getElementById('dp-stage');
  root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong>進捗率 '+(total?((c[3]+c[4])*100/total).toFixed(1)+'%':'―')+'</strong></div>'+
- [4,3,2,1,0,5].filter(i=>i!==5||c[i]).map(i=>'<div style="display:grid;grid-template-columns:6.5em 1fr 4em;align-items:center;gap:8px;margin:6px 0"><span>'+['○','↻','△','✓','★','？'][i]+' '+label[i]+'</span><div style="background:#edf0f3;height:9px;border-radius:8px;overflow:hidden"><div style="background:'+color[i]+';height:100%;width:'+(c[i]*100/(total||1))+'%;min-width:'+(c[i]?3:0)+'px"></div></div><b style="text-align:right">'+c[i]+'件</b></div>').join('')+
+ [4,3,2,1,0,5].filter(i=>i!==5||c[i]).map(i=>'<div style="display:grid;grid-template-columns:7em minmax(0,1fr) 4em;align-items:center;gap:8px;margin:6px 0">'+dpStageLabel(i)+'<div style="background:#edf0f3;height:9px;border-radius:8px;overflow:hidden"><div style="background:'+color[i]+';height:100%;width:'+(c[i]*100/(total||1))+'%;min-width:'+(c[i]?3:0)+'px"></div></div><b style="text-align:right">'+c[i]+'件</b></div>').join('')+
  '<div style="font-size:13px;color:#475465">（覚えた＋完璧）÷ '+unit+' '+total+'件<br>解答記録 '+n+'件'+extra+(c[5]?'<br>判定保留は履歴の順序・件数を確認できない問題です。':'')+'</div>';
 }
 function dpContext(text){
@@ -88,7 +108,7 @@ function show(){current=pool.find(q=>q.id===$('number').value)||null;$('exercise
 $('allrandom').onclick=()=>{const q=dpPick(Q);$('session').value=q.session;section();$('section').value=q.section;$('mode').value='all';$('topic').value='all';filter(q.id);};
 $('session').onchange=section;$('section').onchange=()=>filter();$('mode').onchange=()=>filter();$('topic').onchange=()=>filter();$('number').onchange=show;
 function move(n){let i=pool.indexOf(current)+n;if(i>=0&&i<pool.length){$('number').value=pool[i].id;show()}}$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('random').onclick=()=>{if(pool.length){$('number').value=dpPick(pool).id;show()}};
-$('submit').onclick=()=>{if(!current)return;let value=current.choice?selected:$('written').value.trim();if(!value){$('result').textContent='回答を入力してください。';return}let x=log[current.id]||{attempts:[]};x.attempts.push({time:Date.now(),value});if(!current.choice)x.draft=value;else if(current.answer&&value!==current.answer)x.flag=true;log[current.id]=x;let saved=persist();$('solution').hidden=false;$('result').textContent=(saved?'回答を保存しました。':'保存できませんでした（ブラウザ設定を確認）。')+'\n'+(current.choice?`正答候補：${current.answer||'未確認'}。${current.answer?(value===current.answer?'候補と一致':'候補と不一致'):'採点保留'}。原典で確認してください。`:'記述式は自己採点です。公式解答例をご確認ください。');showExplanation(current);$('related').hidden=false; $('related').replaceChildren(); const heading=document.createElement('p');heading.textContent=current.terms.length?'関連基礎用語（OCR推定・個別解説ではありません）':'関連用語は未分類です。';$('related').append(heading);const body=document.createElement('div');$('related').append(body);notes(body,current.terms.map(i=>T.notes[i]));history()};
+$('submit').onclick=()=>{if(!current)return;let value=current.choice?selected:$('written').value.trim();if(!value){$('result').textContent='回答を入力してください。';return}let x=log[current.id]||{attempts:[]};const dpBefore=dpI(current);x.attempts.push({time:Date.now(),value});if(!current.choice)x.draft=value;else if(current.answer&&value!==current.answer)x.flag=true;log[current.id]=x;let saved=persist();$('solution').hidden=false;$('result').textContent=(saved?'回答を保存しました。':'保存できませんでした（ブラウザ設定を確認）。')+'\n'+(current.choice?`正答候補：${current.answer||'未確認'}。${current.answer?(value===current.answer?'候補と一致':'候補と不一致'):'採点保留'}。原典で確認してください。`:'記述式は自己採点です。公式解答例をご確認ください。');if(current.choice&&current.answer)dpBadge($('result'),dpBefore,dpI(current));showExplanation(current);$('related').hidden=false; $('related').replaceChildren(); const heading=document.createElement('p');heading.textContent=current.terms.length?'関連基礎用語（OCR推定・個別解説ではありません）':'関連用語は未分類です。';$('related').append(heading);const body=document.createElement('div');$('related').append(body);notes(body,current.terms.map(i=>T.notes[i]));history()};
 $('written').oninput=()=>{if(current&&!current.choice){let x=log[current.id]||{attempts:[]};x.draft=$('written').value;log[current.id]=x;persist()}};
 $('flag').onclick=()=>{if(!current)return;let x=log[current.id]||{attempts:[]};x.flag=!x.flag;log[current.id]=x;let ok=persist();$('flag').textContent=x.flag?'再確認から解除':'再確認に追加';if(!ok)$('result').textContent='保存できませんでした。'};section();
 
