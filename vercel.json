@@ -1,0 +1,13 @@
+{
+  "headers": [
+    {
+      "source": "/runtime/godot-4.6-stable-c77120b3c7c94aea/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}

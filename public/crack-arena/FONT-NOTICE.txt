@@ -1,0 +1,3 @@
+Local JP Thin is a static instance derived from Noto Sans JP at its default weight (100). All original characters are retained.
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+SIL Open Font License, Version 1.1. See OFL.txt.
