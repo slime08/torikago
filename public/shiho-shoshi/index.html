@@ -273,7 +273,7 @@
 <main>
   <div id="save-warning" class="card hidden" role="alert" style="color:#a02020;">学習記録を端末に保存できませんでした。ページを閉じる前に設定からバックアップしてください。</div>
   <!-- ===== ホーム（問題） ===== -->
-  <section id="view-home"><a href="/works/#learning" style="display:inline-block;font-weight:600;font-size:14px;color:#22634d;margin:4px 0 10px;text-decoration:underline">← Works の学習一覧</a><div id="dp-stage" style="margin:12px 0;padding:15px 18px;background:#fff;border:1px solid #dce5e2;border-radius:15px;color:#233942;font-size:15px;line-height:1.45;text-align:left"></div>
+  <section id="view-home"><a href="/works/#learning" style="display:inline-block;font-weight:600;font-size:14px;color:#22634d;margin:4px 0 10px;text-decoration:underline">← Works の学習一覧</a>
     <div class="card">
       <div class="statrow">
         <div><div class="muted">今日の解答</div><div class="big"><span id="home-today">0</span></div></div>
@@ -281,9 +281,10 @@
         <div style="text-align:right;"><div class="muted">弱点攻略の残り</div><div class="big" id="home-weakleft">0</div></div>
       </div>
     </div>
+    <div id="dp-stage" style="margin:12px 0;padding:15px 18px;background:#fff;border:1px solid #dce5e2;border-radius:15px;color:#233942;font-size:15px;line-height:1.45;text-align:left"></div>
     <div class="bigbtns">
-      <button class="bigbtn cont" id="btn-continue">前回の続き</button>
       <button class="bigbtn rand" id="btn-random">ランダム出題</button>
+      <button class="bigbtn cont" id="btn-continue">前回の続き</button>
     </div>
     <div class="card"><button class="sub" id="wb-open">記述式トレーニング（令和3～8年度・12問）</button><p class="muted" style="margin-bottom:0">単項目から本試験まで。項目別の採点と間違い直しができます。</p></div>
     <div class="seg modetabs" id="home-modetabs" style="margin-bottom:12px;">
@@ -665,7 +666,7 @@ function dpNow(stage){
 function dpPanel(rows,n,extra,launch){
  const root=document.getElementById('dp-stage');
  const prev=Array.from(root.querySelectorAll('select'),s=>s.value);
- root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong id="stage-rate"></strong></div><div style="font-size:13px;margin:5px 0">段階を押すと、その段階の問題だけを出題します。</div><div style="display:flex;gap:6px"></div><div id="stage-rows"></div><div id="stage-caption" style="font-size:13px;color:#475465"></div>';
+ root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習状況</strong><strong id="stage-rate"></strong></div><div id="stage-filters" style="display:flex;gap:6px"></div><div style="font-size:13px;margin:5px 0">段階を押すと、その段階の問題だけを出題します。</div><div id="stage-rows"></div><div id="stage-caption" style="font-size:13px;color:#475465"></div>';
  const filters=['形式','科目'].map((title,i)=>{
   const s=document.createElement('select');
   s.id=i?'stage-subject':'stage-type';s.setAttribute('aria-label',title);
@@ -674,7 +675,7 @@ function dpPanel(rows,n,extra,launch){
   for(const v of new Set(rows.map(r=>r[i+2]).filter(Boolean)))s.add(new Option(v,v));
   if(s.length===2)s.value=s.options[1].value;
   if(prev[i]&&Array.from(s.options).some(o=>o.value===prev[i]))s.value=prev[i];
-  s.onchange=draw;root.children[2].append(s);return s
+  s.onchange=draw;root.querySelector('#stage-filters').append(s);return s
  });
  function draw(){
   const groups=Array.from({length:6},()=>({count:0,list:[]}));
