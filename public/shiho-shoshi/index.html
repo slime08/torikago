@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>司法書士 過去問ドリル｜最終版</title>
+<link rel="canonical" href="https://torikago.net/shiho-shoshi/"><title>司法書士 過去問ドリル｜最終版</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -242,7 +242,7 @@
 <main>
   <div id="save-warning" class="card hidden" role="alert" style="color:#a02020;">学習記録を端末に保存できませんでした。ページを閉じる前に設定からバックアップしてください。</div>
   <!-- ===== ホーム（問題） ===== -->
-  <section id="view-home">
+  <section id="view-home"><a href="/works/#learning" style="display:inline-block;font-weight:600;font-size:14px;color:#22634d;margin:4px 0 10px;text-decoration:underline">← Works の学習一覧</a><div id="dp-stage" style="margin:12px 0;padding:15px 18px;background:#fff;border:1px solid #dce5e2;border-radius:15px;color:#233942;font-size:15px;line-height:1.45;text-align:left"></div>
     <div class="card">
       <div class="statrow">
         <div><div class="muted">今日の解答</div><div class="big"><span id="home-today">0</span></div></div>
@@ -309,7 +309,7 @@
     <div id="panel-weak" class="hidden">
       <div class="card">
         <div style="font-weight:700;">弱点攻略</div>
-        <p class="muted" style="margin:6px 0;">過去に間違えたものと「弱点」にしたもの（一問一答の肢・択一式の問題）を集めて出題します。正解するとその回で卒業し、間違えると残ります。「非表示」のものは出ません。</p>
+        <p class="muted" style="margin:6px 0;">要復習、不安あり、手動登録などの順に出題します。要復習は1回の正解で不安ありに進み、さらに正解すると覚えたになります。「非表示」のものは出ません。</p>
         <label class="flabel">科目</label>
         <div class="chips" id="hm-weak-subjects"></div>
         <div id="hm-weak-summary" style="margin:8px 0;"></div>
@@ -323,7 +323,7 @@
     </div>
     <div class="card">
       <div style="font-weight:700;">収録問題</div>
-      <div class="note-src">問題は法務省が公表した過去問題です</div>
+      <div class="note-src">出典　法務省公表の司法書士試験問題をもとにトリカゴが編集・加工しました。解説・コツは独自作成で、法務省の公式見解ではありません。</div>
       <div class="muted" id="home-collection-note"></div>
     </div>
     <div class="card hidden" id="card-invalid">
@@ -380,7 +380,7 @@
       <div class="muted" id="i-source" style="margin-bottom:8px;"></div>
       <p class="small muted hidden" id="i-tablenote">※ 元の問題は登記記録等の表を含む問題です。表はテキスト化して表示しているため、元のレイアウトとは異なります。</p>
       <div class="original-stem" id="i-stem-box">
-        <div class="original-stem-heading">元の問題文（共通前提・資料）</div>
+        <div class="original-stem-heading">共通前提・資料</div>
         <p class="stem" id="i-stem"></p>
       </div>
       <div class="small" style="font-weight:700; color:#1f6f4a; margin-top:14px;">判定する肢</div>
@@ -398,7 +398,7 @@
         <div id="i-exp" class="expbox hidden"></div>
         <div id="i-tip" class="tipbox hidden"></div>
         <div id="i-related" class="relatedbox hidden"></div>
-        <details class="stemref" id="i-full-details"><summary>元の過去問全文を見る</summary><p class="stem" id="i-full-stem"></p></details>
+        <details class="stemref" id="i-full-details"><summary>元の問題文を見る</summary><p class="stem" id="i-full-stem"></p></details>
         <label class="flabel">この肢の振り分け（任意・後からでも変更できます）</label>
         <div class="btnrow">
           <button class="sortbtn" id="btn-i-weak">弱点にする</button>
@@ -527,7 +527,7 @@
     </div>
     <div class="card">
       <div style="font-weight:700;">出典</div>
-      <p class="note-src">問題は法務省が公表した過去問題です</p>
+      <p class="note-src">出典　法務省公表の司法書士試験問題をもとにトリカゴが編集・加工しました。解説・コツは独自作成で、法務省の公式見解ではありません。</p>
       <p class="muted">対象は令和3〜令和8年度の択一式420問（午前の部・午後の部）です。記述式（不動産登記法・商業登記法）は別枠で令和3～8年度の12問をβ版収録しています。公式PDF参照型で、部分解答例・自己採点は非公式です。現行法チェック（有効／要注記／不適）の結果も含みます。</p>
     </div>
     <div class="card">
@@ -591,12 +591,476 @@ ITEMS.forEach(it => { IMAP[it.id] = it; });
    - 各エントリに everWrong（1回以上間違えた）と grad（弱点攻略を卒業）を追加
    - flags: 「解説がおかしいかも」フラグ {id: true}
    - last.queue は {t:"q"|"i", id} の配列（v1は問題id文字列の配列） */
+function dpStep(s,ok){return (ok?[3,2,3,4,4]:[1,1,1,2,2])[s]}
+function dpRank(s){return s===1?0:s===2?1:s===4?3:2}
+function dpQueue(a,stage,reduce=true){
+ const list=reduce?a.filter(x=>stage(x)!==4||Math.random()<.25):a;
+ return (list.length?list:a.slice(0,1)).sort((a,b)=>dpRank(stage(a))-dpRank(stage(b)))
+}
+function dpReplay(rows){
+ const map=new Map();
+ for(const [id,ok,time] of rows.filter(r=>typeof r[1]==='boolean').sort((a,b)=>a[2]-b[2])){
+  if(!Number.isFinite(time)||time<=0||map.get(id)===-1)map.set(id,-1);
+  else map.set(id,dpStep(map.get(id)||0,ok))
+ }
+ return map
+}
+function dpPanel(values,n,unit,extra=''){
+ const c=[0,0,0,0,0,0],total=values.length;
+ for(const s of values)c[s===-1?5:s||0]++;
+ const label=['未学習','要復習','不安あり','覚えた','完璧','判定保留'],color=['#728297','#d14636','#ac7204','#138268','#3068b9','#826495'];
+ const root=document.getElementById('dp-stage');
+ root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong>進捗率 '+(total?((c[3]+c[4])*100/total).toFixed(1)+'%':'―')+'</strong></div>'+
+ [4,3,2,1,0,5].filter(i=>i!==5||c[i]).map(i=>'<div style="display:grid;grid-template-columns:6.5em 1fr 4em;align-items:center;gap:8px;margin:6px 0"><span>'+['○','↻','△','✓','★','？'][i]+' '+label[i]+'</span><div style="background:#edf0f3;height:9px;border-radius:8px;overflow:hidden"><div style="background:'+color[i]+';height:100%;width:'+(c[i]*100/(total||1))+'%;min-width:'+(c[i]?3:0)+'px"></div></div><b style="text-align:right">'+c[i]+'件</b></div>').join('')+
+ '<div style="font-size:13px;color:#475465">（覚えた＋完璧）÷ '+unit+' '+total+'件<br>解答記録 '+n+'件'+extra+(c[5]?'<br>判定保留は履歴の順序・件数を確認できない問題です。':'')+'</div>';
+}
+function dpContext(text){
+ return (text||'').replace(/([^。！？]+)([。！？]|$)/g,(whole,body,end)=>{
+ const flat=body.replace(/\s/g,'');
+ if(!/(?:どれ(?:か|ですか)|いくつあるか|何個あるか|選(?:べ|びなさい|んでください)|答えなさい|組合せはどれ|選択せよ)[。？?]?$/.test(flat))return whole;
+ let s=body.replace(/[ \t　\n]+/g,'');
+ s=s.replace(/(?:[0-9０-９一二三四五六両]+(?:つ|個|肢)?(?:を)?|すべて|全て)?(?:選べ|選びなさい|選択せよ|選んでください)$/,'');
+ const cue=/(?:次の(?:アからオ(?:まで)?の)?(?:各)?(?:記述|文章|文|説明|選択肢|事例|肢|組合せ|もの)(?:のうち|中)|次のうち|(?:最も)?(?:正しい|正しくない|誤っている|誤りである|適切な|適切でない|不適切な|妥当な|妥当でない|妥当である|該当する|含まれる|含まれない)(?:記述|もの|組合せ|肢)|次のどれか)/;
+ if(/^(?:教授|司法書士|先生)の質問に対する次の.+解答のうち/.test(s))return '';
+ const hit=s.search(cue);
+ if(hit>=0){
+  const condition=s.slice(hit).match(/^次の(?:記述)?のうち[、,]?(.{4,}?(?:となる|に当たる|に該当する|できる))ものは/);
+  s=s.slice(0,hit)+(condition?condition[1]+'もの':'')
+ }
+ else s=s.replace(/(?:は|が)?(?:どれか|いくつあるか|何個あるか|答えなさい)$/,'');
+ s=s.replace(/(?:次のうち|のうち|について|に関する|として|、|，|,|は|が)+$/g,'');
+ if(!s||/^(?:次の|記述|次の記述|もの|正しい|誤っている|組合せ)$/.test(s))return '';
+ return s+'。'
+ }).trim()
+}
+
+const dpLaws={
+ "日本国憲法": "321CONSTITUTION",
+ "民法": "129AC0000000089",
+ "民法施行法": "131AC0000000011",
+ "供託法": "132AC0000000015",
+ "商法": "132AC0000000048",
+ "担保付社債信託法": "138AC0000000052",
+ "工場抵当法": "138AC0000000054",
+ "刑法": "140AC0000000045",
+ "公証人法": "141AC0000000053",
+ "健康保険法": "211AC0000000070",
+ "船員保険法": "314AC0000000073",
+ "労働関係調整法": "321AC0000000025",
+ "内閣法": "322AC0000000005",
+ "労働者災害補償保険法": "322AC0000000050",
+ "労働基準法": "322AC0000000049",
+ "裁判所法": "322AC0000000059",
+ "地方自治法": "322AC0000000067",
+ "国会法": "322AC1000000079",
+ "船員法": "322AC0000000100",
+ "国家公務員法": "322AC0000000120",
+ "国家賠償法": "322AC0000000125",
+ "職業安定法": "322AC0000000141",
+ "戸籍法": "322AC0000000224",
+ "刑事訴訟法": "323AC0000000131",
+ "医療法": "323AC0000000205",
+ "労働組合法": "324AC0000000174",
+ "弁護士法": "324AC1000000205",
+ "公職選挙法": "325AC1000000100",
+ "図書館法": "325AC0000000118",
+ "国籍法": "325AC0000000147",
+ "生活保護法": "325AC0000000144",
+ "司法書士法": "325AC1000000197",
+ "地方税法": "325AC0000000226",
+ "宗教法人法": "326AC0000000126",
+ "自動車抵当法": "326AC0000000187",
+ "道路運送車両法": "326AC0000000185",
+ "民事調停法": "326AC1000000222",
+ "税理士法": "326AC1000000237",
+ "森林法": "326AC1000000249",
+ "覚醒剤取締法": "326AC0100000252",
+ "出入国管理及び難民認定法": "326CO0000000319",
+ "宅地建物取引業法": "327AC1000000176",
+ "農地法": "327AC0000000229",
+ "旅行業法": "327AC0100000239",
+ "社会保険審査官及び社会保険審査会法": "328AC0000000206",
+ "利息制限法": "329AC0000000100",
+ "厚生年金保険法": "329AC0000000115",
+ "租税特別措置法": "332AC0000000026",
+ "滞納処分と強制執行等との手続の調整に関する法律": "332AC0000000094",
+ "国民健康保険法": "333AC0000000192",
+ "最低賃金法": "334AC0000000137",
+ "国民年金法": "334AC0000000141",
+ "国税徴収法": "334AC0000000147",
+ "道路交通法": "335AC0000000105",
+ "割賦販売法": "336AC0000000159",
+ "建物の区分所有等に関する法律": "337AC0000000069",
+ "行政事件訴訟法": "337AC0000000139",
+ "商業登記法": "338AC0000000125",
+ "老人福祉法": "338AC0000000133",
+ "所得税法": "340AC0000000033",
+ "母子保健法": "340AC0000000141",
+ "登録免許税法": "342AC0000000035",
+ "住民基本台帳法": "342AC0000000081",
+ "社会保険労務士法": "343AC1000000089",
+ "職業能力開発促進法": "344AC0000000064",
+ "労働保険の保険料の徴収等に関する法律": "344AC0000000084",
+ "児童手当法": "346AC0000000073",
+ "勤労者財産形成促進法": "346AC0000000092",
+ "労働安全衛生法": "347AC0000000057",
+ "雇用の分野における男女の均等な機会及び待遇の確保等に関する法律": "347AC0000000113",
+ "雇用保険法": "349AC0000000116",
+ "民事執行法": "354AC0000000004",
+ "高齢者の医療の確保に関する法律": "357AC0000000080",
+ "労働者派遣事業の適正な運営の確保及び派遣労働者の保護等に関する法律": "360AC0000000088",
+ "民事保全法": "401AC0000000091",
+ "育児休業、介護休業等育児又は家族介護を行う労働者の福祉に関する法律": "403AC0000000076",
+ "借地借家法": "403AC0000000090",
+ "行政手続法": "405AC0000000088",
+ "民事訴訟法": "408AC0000000109",
+ "介護保険法": "409AC0000000123",
+ "確定給付企業年金法": "413AC0000000050",
+ "社債、株式等の振替に関する法律": "413AC0000000075",
+ "確定拠出年金法": "413AC0000000088",
+ "破産法": "416AC0000000075",
+ "不動産登記法": "416AC0000000123",
+ "会社法": "417AC0000000086",
+ "一般社団法人及び一般財団法人に関する法律": "418AC0000000048",
+ "遺失物法": "418AC0000000073",
+ "信託法": "418AC0000000108",
+ "労働契約法": "419AC0000000128",
+ "保険法": "420AC0000000056",
+ "非訟事件手続法": "423AC0000000051",
+ "家事事件手続法": "423AC0000000052",
+ "子ども・子育て支援法": "424AC0000000065",
+ "行政不服審査法": "426AC0000000068",
+ "法務局における遺言書の保管等に関する法律": "430AC0000000073",
+ "譲渡担保契約及び所有権留保契約に関する法律": "507AC0000000056",
+ "船員保険法施行令": "328CO0000000240",
+ "厚生年金保険法施行令": "329CO0000000110",
+ "国民年金法施行令": "334CO0000000184",
+ "労働保険の保険料の徴収等に関する法律施行令": "347CO0000000046",
+ "労働安全衛生法施行令": "347CO0000000318",
+ "雇用保険法施行令": "350CO0000000025",
+ "労働者災害補償保険法施行令": "352CO0000000033",
+ "不動産登記令": "416CO0000000379",
+ "健康保険法施行令": "215IO0000000243",
+ "健康保険法施行規則": "215M10000008036",
+ "労働基準法施行規則": "322M40000100023",
+ "厚生年金保険法施行規則": "329M50000100037",
+ "労働者災害補償保険法施行規則": "330M50002000022",
+ "供託規則": "334M50000010002",
+ "国民年金法施行規則": "335M50000100012",
+ "商業登記規則": "339M50000010023",
+ "登録免許税法施行規則": "342M50000040037",
+ "社会保険労務士法施行規則": "343M50002100001",
+ "労働保険の保険料の徴収等に関する法律施行規則": "347M50002000008",
+ "労働安全衛生規則": "347M50002000032",
+ "労働者災害補償保険特別支給金支給規則": "349M50002000030",
+ "雇用保険法施行規則": "350M50002000003",
+ "司法書士法施行規則": "353M50000010055",
+ "介護保険法施行規則": "411M50000100036",
+ "不動産登記規則": "417M60000010018",
+ "会社計算規則": "418M60000010013",
+ "会社法施行規則": "418M60000010012",
+ "一般社団法人等登記規則": "420M60000010048",
+ "児童福祉法": "322AC0000000164",
+ "医師法": "323AC0000000201",
+ "歯科医師法": "323AC0000000202",
+ "社会福祉法": "326AC0000000045",
+ "薬剤師法": "335AC0000000146",
+ "地域における医療及び介護の総合的な確保の促進に関する法律": "401AC0000000064",
+ "介護保険法施行法": "409AC0000000124",
+ "子ども・若者育成支援推進法": "421AC0000000071",
+ "生活困窮者自立支援法": "425AC0000000105",
+ "持続可能な社会保障制度の確立を図るための改革の推進に関する法律": "425AC0000000112",
+ "成年後見制度の利用の促進に関する法律": "428AC1000000029",
+ "共生社会の実現を推進するための認知症基本法": "505AC1000000065",
+ "介護保険の国庫負担金の算定等に関する政令": "410CO0000000413",
+ "介護保険法施行令": "410CO0000000412",
+ "医師法施行規則": "323M40000100047",
+ "歯科医師法施行規則": "323M40000100048",
+ "指定介護老人福祉施設の人員、設備及び運営に関する基準": "411M50000100039",
+ "指定居宅介護支援等の事業の人員及び運営に関する基準": "411M50000100038",
+ "介護保険の調整交付金等の交付額の算定に関する省令": "412M50000100026",
+ "地域密着型基準": "418M60000100034",
+ "指定地域密着型サービスの事業の人員、設備及び運営に関する基準": "418M60000100034",
+ "地域密着型サービス基準": "418M60000100034",
+ "指定居宅サービス基準": "411M50000100037",
+ "指定居宅サービス等の事業の人員、設備及び運営に関する基準": "411M50000100037",
+ "指定居宅介護支援の運営基準": "411M50000100038",
+ "令和7年法律56号": "507AC0000000056",
+ "憲法": "321CONSTITUTION",
+ "会社法整備法": "417AC0000000087",
+ "会社法の施行に伴う関係法律の整備等に関する法律": "417AC0000000087",
+ "一般法人法": "418AC0000000048",
+ "一般法人法施行規則": "419M60000010028",
+ "一般社団法人及び一般財団法人に関する法律施行規則": "419M60000010028",
+ "区分所有法": "337AC0000000069",
+ "滞調法": "332AC0000000094",
+ "遺言書保管法": "430AC0000000073",
+ "教科用図書無償法": "337AC0000000060",
+ "義務教育諸学校の教科用図書の無償に関する法律": "337AC0000000060",
+ "無償措置法": "338AC0000000182",
+ "義務教育諸学校の教科用図書の無償措置に関する法律": "338AC0000000182",
+ "公益認定法": "418AC0000000049",
+ "公益社団法人及び公益財団法人の認定等に関する法律": "418AC0000000049",
+ "国民投票法": "419AC1000000051",
+ "日本国憲法の改正手続に関する法律": "419AC1000000051",
+ "労基法": "322AC0000000049",
+ "徴収法": "344AC0000000084",
+ "労働保険徴収法": "344AC0000000084",
+ "徴収則": "347M50002000008",
+ "労働保険徴収法施行規則": "347M50002000008",
+ "安衛法": "347AC0000000057",
+ "労災法": "322AC0000000050",
+ "労災保険法": "322AC0000000050",
+ "高齢者医療確保法": "357AC0000000080",
+ "育児介護休業法": "403AC0000000076",
+ "育児・介護休業法": "403AC0000000076",
+ "派遣法": "360AC0000000088",
+ "労働者派遣法": "360AC0000000088",
+ "労働施策総合推進法": "341AC0000000132",
+ "労働施策の総合的な推進並びに労働者の雇用の安定及び職業生活の充実等に関する法律": "341AC0000000132",
+ "激甚災害法": "337AC0000000150",
+ "激甚災害に対処するための特別の財政援助等に関する法律": "337AC0000000150",
+ "男女雇用機会均等法": "347AC0000000113",
+ "居宅基準": "411M50000100037",
+ "指定居宅サービス等基準": "411M50000100037",
+ "特養基準": "411M50000100039",
+ "指定介護老人福祉施設基準": "411M50000100039",
+ "指定居宅介護支援等基準": "411M50000100038",
+ "指定居宅介護支援基準": "411M50000100038",
+ "居宅介護支援基準": "411M50000100038",
+ "老健基準": "411M50000100040",
+ "介護老人保健施設の人員、施設及び設備並びに運営に関する基準": "411M50000100040",
+ "介護老人保健施設基準": "411M50000100040",
+ "介護予防支援基準": "418M60000100037",
+ "指定介護予防支援等の事業の人員及び運営並びに指定介護予防支援等に係る介護予防のための効果的な支援の方法に関する基準": "418M60000100037",
+ "介護医療院基準": "430M60000100005",
+ "介護医療院の人員、施設及び設備並びに運営に関する基準": "430M60000100005",
+ "認知症基本法": "505AC1000000065",
+ "医療介護総合確保促進法": "401AC0000000064",
+ "医療介護総合確保法": "401AC0000000064",
+ "高齢者虐待防止法": "417AC1000000124",
+ "高齢者虐待の防止、高齢者の養護者に対する支援等に関する法律": "417AC1000000124",
+ "成年後見制度利用促進法": "428AC1000000029",
+ "障害者総合支援法": "417AC0000000123",
+ "障害者の日常生活及び社会生活を総合的に支援するための法律": "417AC0000000123",
+ "任意後見契約法": "411AC0000000150",
+ "任意後見契約に関する法律": "411AC0000000150",
+ "商法施行規則": "414M60000010022",
+ "商法施行法": "132AC0000000049",
+ "担保付社債信託法施行令": "414CO0000000051",
+ "担保付社債信託法施行規則": "419M60000002048",
+ "刑法施行法": "141AC0000000029",
+ "公証人法施行規則": "324M50000001009",
+ "船員保険法施行規則": "315M10000100005",
+ "労働関係調整法施行令": "321IO0000000478",
+ "裁判所法施行令": "322CO0000000024",
+ "裁判所法施行法": "322AC0000000060",
+ "地方自治法施行令": "322CO0000000016",
+ "地方自治法施行規則": "322M40000008029",
+ "船員法施行規則": "322M40000800023",
+ "職業安定法施行令": "328CO0000000242",
+ "職業安定法施行規則": "322M40002000012",
+ "戸籍法施行規則": "322M40000010094",
+ "刑事訴訟法施行法": "323AC0000000249",
+ "医療法施行令": "323CO0000000326",
+ "医療法施行規則": "323M40000100050",
+ "労働組合法施行令": "324CO0000000231",
+ "公職選挙法施行令": "325CO0000000089",
+ "公職選挙法施行規則": "325M50000002013",
+ "図書館法施行令": "334CO0000000158",
+ "図書館法施行規則": "325M50000080027",
+ "国籍法施行規則": "359M50000010039",
+ "生活保護法施行令": "325CO0000000148",
+ "生活保護法施行規則": "325M50000100021",
+ "司法書士法施行令": "353CO0000000379",
+ "地方税法施行令": "325CO0000000245",
+ "地方税法施行規則": "329M50000002023",
+ "自動車抵当法施行法": "326AC0000000188",
+ "道路運送車両法施行令": "326CO0000000254",
+ "道路運送車両法施行規則": "326M50000800074",
+ "道路運送車両法施行法": "326AC0000000186",
+ "税理士法施行令": "326CO0000000216",
+ "税理士法施行規則": "326M50000040055",
+ "森林法施行令": "326CO0000000276",
+ "森林法施行規則": "326M50010000054",
+ "森林法施行法": "326AC1000000250",
+ "覚醒剤取締法施行令": "348CO0000000334",
+ "覚醒剤取締法施行規則": "326M50000100030",
+ "出入国管理及び難民認定法施行令": "410CO0000000178",
+ "出入国管理及び難民認定法施行規則": "356M50000010054",
+ "宅地建物取引業法施行令": "339CO0000000383",
+ "宅地建物取引業法施行規則": "332M50004000012",
+ "農地法施行令": "327CO0000000445",
+ "農地法施行規則": "327M50010000079",
+ "農地法施行法": "327AC0000000230",
+ "旅行業法施行令": "346CO0000000338",
+ "旅行業法施行規則": "346M50000800061",
+ "社会保険審査官及び社会保険審査会法施行令": "328CO0000000190",
+ "社会保険審査官及び社会保険審査会法施行規則": "328M50000100043",
+ "利息制限法施行令": "419CO0000000330",
+ "租税特別措置法施行令": "332CO0000000043",
+ "租税特別措置法施行規則": "332M50000040015",
+ "国民健康保険法施行令": "333CO0000000362",
+ "国民健康保険法施行規則": "333M50000100053",
+ "国民健康保険法施行法": "333AC0000000193",
+ "最低賃金法施行規則": "334M50002000016",
+ "国税徴収法施行令": "334CO0000000329",
+ "国税徴収法施行規則": "337M50000040031",
+ "道路交通法施行令": "335CO0000000270",
+ "道路交通法施行規則": "335M50000002060",
+ "割賦販売法施行令": "336CO0000000341",
+ "割賦販売法施行規則": "336M50000400095",
+ "建物の区分所有等に関する法律施行規則": "415M60000010047",
+ "老人福祉法施行令": "338CO0000000247",
+ "老人福祉法施行規則": "338M50000100028",
+ "所得税法施行令": "340CO0000000096",
+ "所得税法施行規則": "340M50000040011",
+ "母子保健法施行令": "340CO0000000385",
+ "母子保健法施行規則": "340M50000100055",
+ "登録免許税法施行令": "342CO0000000146",
+ "住民基本台帳法施行令": "342CO0000000292",
+ "住民基本台帳法施行規則": "411M50000008035",
+ "社会保険労務士法施行令": "343CO0000000327",
+ "職業能力開発促進法施行令": "344CO0000000258",
+ "職業能力開発促進法施行規則": "344M50002000024",
+ "児童手当法施行令": "346CO0000000281",
+ "児童手当法施行規則": "346M50000100033",
+ "勤労者財産形成促進法施行令": "346CO0000000332",
+ "勤労者財産形成促進法施行規則": "346M50002000027",
+ "雇用の分野における男女の均等な機会及び待遇の確保等に関する法律施行規則": "361M50002000002",
+ "民事執行法施行令": "355CO0000000230",
+ "高齢者の医療の確保に関する法律施行令": "419CO0000000318",
+ "高齢者の医療の確保に関する法律施行規則": "419M60000100129",
+ "労働者派遣事業の適正な運営の確保及び派遣労働者の保護等に関する法律施行令": "361CO0000000095",
+ "労働者派遣事業の適正な運営の確保及び派遣労働者の保護等に関する法律施行規則": "361M50002000020",
+ "民事保全法施行令": "402CO0000000284",
+ "育児休業、介護休業等育児又は家族介護を行う労働者の福祉に関する法律施行規則": "403M50002000025",
+ "借地借家法施行令": "504CO0000000187",
+ "借地借家法施行規則": "504M60000010029",
+ "行政手続法施行令": "406CO0000000265",
+ "確定給付企業年金法施行令": "413CO0000000424",
+ "確定給付企業年金法施行規則": "414M60000100022",
+ "社債、株式等の振替に関する法律施行令": "414CO0000000362",
+ "確定拠出年金法施行令": "413CO0000000248",
+ "確定拠出年金法施行規則": "413M60000100175",
+ "会社法施行令": "417CO0000000364",
+ "一般社団法人及び一般財団法人に関する法律施行令": "419CO0000000038",
+ "遺失物法施行令": "419CO0000000021",
+ "遺失物法施行規則": "419M60400000006",
+ "信託法施行令": "419CO0000000199",
+ "信託法施行規則": "419M60000010041",
+ "子ども・子育て支援法施行令": "426CO0000000213",
+ "子ども・子育て支援法施行規則": "426M60000002044",
+ "行政不服審査法施行令": "427CO0000000391",
+ "行政不服審査法施行規則": "428M60000008005",
+ "児童福祉法施行令": "323CO0000000074",
+ "児童福祉法施行規則": "323M40000100011",
+ "医師法施行令": "328CO0000000382",
+ "歯科医師法施行令": "328CO0000000383",
+ "社会福祉法施行令": "333CO0000000185",
+ "社会福祉法施行規則": "326M50000100028",
+ "薬剤師法施行令": "336CO0000000013",
+ "薬剤師法施行規則": "336M50000100005",
+ "地域における医療及び介護の総合的な確保の促進に関する法律施行令": "401CO0000000205",
+ "地域における医療及び介護の総合的な確保の促進に関する法律施行規則": "401M50000100034",
+ "子ども・若者育成支援推進法施行規則": "422M60000002009",
+ "生活困窮者自立支援法施行令": "427CO0000000040",
+ "生活困窮者自立支援法施行規則": "427M60000100016",
+ "共生社会の実現を推進するための認知症基本法施行規則": "505M60000100158",
+ "義務教育諸学校の教科用図書の無償措置に関する法律施行令": "339CO0000000014",
+ "義務教育諸学校の教科用図書の無償措置に関する法律施行規則": "339M50000080002",
+ "公益社団法人及び公益財団法人の認定等に関する法律施行令": "419CO0000000276",
+ "公益社団法人及び公益財団法人の認定等に関する法律施行規則": "419M60000002068",
+ "日本国憲法の改正手続に関する法律施行令": "422CO0000000135",
+ "日本国憲法の改正手続に関する法律施行規則": "422M60000008061",
+ "労働施策の総合的な推進並びに労働者の雇用の安定及び職業生活の充実等に関する法律施行令": "341CO0000000262",
+ "労働施策の総合的な推進並びに労働者の雇用の安定及び職業生活の充実等に関する法律施行規則": "341M50002000023",
+ "激甚災害に対処するための特別の財政援助等に関する法律施行令": "337CO0000000403",
+ "高齢者虐待の防止、高齢者の養護者に対する支援等に関する法律施行規則": "418M60000100094",
+ "障害者の日常生活及び社会生活を総合的に支援するための法律施行令": "418CO0000000010",
+ "障害者の日常生活及び社会生活を総合的に支援するための法律施行規則": "418M60000100019"
+},dpNames=Object.keys(dpLaws).sort((a,b)=>b.length-a.length);
+const dpMatcher=new RegExp(dpNames.map(n=>n.normalize('NFKC').replace(/[().+?*|\\]/g,'\\$&')).join('|')+'|同法施行規則|同法施行令|同施行規則|施行規則|施行令|施行法|同法|同規則|同基準|同令','g');
+function dpLinks(text,refs=[],url='',stem=''){
+ if(/日本国憲法[\s\S]{0,18}第\s*[Ａ-Ｚ]\s*条/.test(stem)&&/^公式正答は\d+条/.test(text))text='日本国憲法'+text.match(/\d+条/)[0]+'。'+text;
+ if(/^国民年金法に関する/.test(stem)&&/学生納付特例（第90条の3第1項）/.test(text))text+='。国民年金法第90条の3';
+
+ const out=new Map();
+ function add(law,num){
+  const id=dpLaws[law];if(!id||!/^\d+(?:_\d+)*$/.test(num))return;
+  const href='https://laws.e-gov.go.jp/law/'+id+'#Mp-At_'+num;
+  if(!out.has(href))out.set(href,law+' 第'+num.replace('_','条の').replaceAll('_','の')+(num.includes('_')?'':'条'))
+ }
+ for(const r of refs)if(r.scope==='MAIN')add(r.law,String(r.number));
+ const origin=(url||'').match(/^https:\/\/laws\.e-gov\.go\.jp\/law\/(\w+)/)?.[1];
+ const source=(url||'').match(/^https:\/\/www\.mhlw\.go\.jp\/web\/t_doc\?dataId=(\w+)/)?.[1];
+ const resolved=dpNames.find(n=>dpLaws[n]===origin)||({"82999403": "介護保険法施行規則", "82999405": "指定居宅介護支援等の事業の人員及び運営に関する基準", "82999406": "指定介護老人福祉施設の人員、設備及び運営に関する基準", "82999407": "介護老人保健施設の人員、施設及び設備並びに運営に関する基準", "82aa7858": "指定地域密着型サービスの事業の人員、設備及び運営に関する基準", "82aa7861": "指定介護予防支援等の事業の人員及び運営並びに指定介護予防支援等に係る介護予防のための効果的な支援の方法に関する基準"})[source];
+ let str=String(text||'').normalize('NFKC').replace(/\s/g,'').replace(/[〜～]/g,'~');
+ if(/^https:\/\/www\.mhlw\.go\.jp\/(?:stf\/seisakunitsuite\/bunya\/hukushi_kaigo\/kaigo_koureisha\/nintei\/gaiyo4\.html|content\/001297990\.pdf)$/.test(url||''))str=str.replace(/・施行規則(?=\d)/,'・介護保険法施行規則');
+ if(resolved)str=str.replace(/^同(法|基準|規則|令)(?=第?\d)/, (a,k)=>(resolved.endsWith(k)||k==="法"&&resolved.endsWith("法律"))?resolved:a);
+ str=str.replace(/旧刑法[^。]*?・現(?=\d+条)/g,'刑法').replace(/登録免許税法別表[^、]+、(?=\d+条)/g,'登録免許税法');
+ const hits=[...str.matchAll(dpMatcher)];
+ if(!hits.length&&/^第?\d/.test(str)){
+  const id=(url||'').match(/(?:laws\.e-gov\.go\.jp\/law\/|elaws\.jp\/view\/)([A-Za-z0-9]+)/)?.[1],n=dpNames.find(n=>dpLaws[n]===id);
+  if(n)hits.push(Object.assign([''],{index:0,name:n}))
+ }
+ let law='';
+ for(let i=0;i<hits.length;i++){
+  const h=hits[i],n=h.name||h[0];
+  if(h.index&&str[h.index-1]==='旧'){law='';continue}
+  if(dpLaws[n])law=n;
+  else if(/^(同法|同規則|同基準|同令)$/.test(n)){if(!law.endsWith(n.slice(1)))continue}
+  else law=law.replace(/施行(規則|令|法)$/,'')+n.replace(/^同法?/,'');
+  if(!dpLaws[law])continue;
+  let s=str.slice(h.index+h[0].length,hits[i+1]?.index).split(/附則|別表|旧法|[。；;]|(?:民事訴訟|民事保全|民事執行)規則|準則|通達|(?:平成|昭和|令和)\d+年/)[0].replace(/^(?:本則|の規定|[（(、,:：])*/,'');
+  if(!/^第?\d/.test(s))continue;
+  s=s.replace(/(?:第)?\d+(?:[・、,]\d+)*(?:項|号)(?:の\d+)*(?:[イロハニホヘト])?/g,'').replace(/(\d+)条((?:の\d+)+)/g,(_,a,b)=>a+b.replaceAll('の','_')+'条');
+  for(const a of s.matchAll(/(?:第?\d+(?:_\d+)*条?(?:~|から|・|、|,|及び|又は|並びに))*第?\d+(?:_\d+)*条/g)){
+   const list=a[0].replaceAll('第','').replaceAll('条','');
+   for(const v of list.split(/・|、|,|及び|又は|並びに/)){
+    const [lo,hi]=v.split(/~|から/);add(law,lo);
+    if(hi){if(+hi>+lo&&+hi-+lo<=100)for(let j=+lo+1;j<+hi;j++)add(law,''+j);add(law,hi)}
+   }
+  }
+ }
+ return [...out].map(([href,label])=>'<a style="display:inline-block;margin:4px 10px 4px 0;text-decoration:underline;color:#155880" href="'+href+'" target="_blank" rel="noopener noreferrer">'+label+'</a>').join('')
+}
+
+function dpRestore(out,hist,choices){
+ const map=new Map(),alts=new Map();
+ function push(m,k,v){if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
+ for(const [t,id,ok] of hist)push(map,t+id,ok);
+ for(const a of (choices||[]).slice().sort((a,b)=>a.time-b.time))push(alts,'q'+a.id,a.ok);
+ for(const [t,list] of [['q',out.q],['i',out.it]])for(const [id,e] of Object.entries(list)){
+  const seq=[map.get(t+id),alts.get(t+id)].find(a=>a&&a.length===e.tries&&a.reduce((n,v)=>n+v,0)===e.correct);
+  if(!e.tries)e.dp=0;
+  else if(seq)e.dp=seq.reduce(dpStep,0);
+  else if(e.dpN!==e.tries||![1,2,3,4,-1].includes(e.dp))e.dp=-1;
+  e.dpN=e.tries;
+ }
+}
+function dpAdvance(s,ok){
+ if(s.dp===-1){
+  const states=[...new Set((s.dpPossible||[1,2,3,4]).map(v=>dpStep(v,ok)))];
+  s.dp=states.length===1?states[0]:-1;s.dpPossible=states
+ }else s.dp=dpStep(s.dp||0,ok);
+ s.dpN=s.tries
+}
+function dpRead(x){return (x.t==='i'?store.it:store.q)[x.id]?.dp||0}
+function dpHome(){
+ const rows=[...QUESTIONS.filter(isServableQ).map(q=>store.q[q.id]),...ITEMS.filter(isServableItem).map(i=>store.it[i.id])];
+ const all=[...Object.values(store.q),...Object.values(store.it)];
+ const held=all.filter(e=>e.dp===-1).reduce((n,e)=>n+e.tries,0);
+ dpPanel(rows.map(e=>e?.dp||0),all.reduce((n,e)=>n+e.tries,0),'収録対象の問題・肢',held?' ／ 保留対象の解答 '+held+'件':'')
+}
+
 function defaultStore() {
   return { v: 2, q: {}, it: {}, sp: {}, days: {}, last: null, exportedAt: null, flags: {}, history: [], historyArchive: {}, writtenBeta: {attempts: [], drafts: {}} };
 }
 function normEntry(e) {
   e = e || {};
   return {
+    dp:e.dp||0,dpN:e.dpN,dpPossible:Array.isArray(e.dpPossible)&&e.dpPossible.length&&e.dpPossible.every(v=>[1,2,3,4].includes(v))?e.dpPossible:undefined,
     st: e.st || "none",
     tries: e.tries || 0,
     correct: e.correct || 0,
@@ -620,6 +1084,7 @@ function migrateStore(s) {
   out.flags = (s.flags && typeof s.flags === "object") ? s.flags : {};
   // [type, id, correct(0/1), timestamp milliseconds]; legacy records stay in q/it.
   const validHistory = Array.isArray(s.history) ? s.history.filter(h => Array.isArray(h) && h.length === 4 && ((h[0] === "i" && IMAP[h[1]]) || (h[0] === "q" && QMAP[h[1]])) && (h[2] === 0 || h[2] === 1) && Number.isFinite(h[3]) && h[3] > 0 && h[3] <= 8640000000000000).sort((a,b)=>a[3]-b[3]) : [];
+  dpRestore(out,validHistory);
   out.historyArchive = restoreHistoryArchive(s.historyArchive);
   for (const h of validHistory.slice(0, Math.max(0,validHistory.length-5000))) archiveHistoryRow(out.historyArchive,h);
   out.history = validHistory.slice(-5000);
@@ -663,7 +1128,7 @@ function isCorrect(q, pickedN) {
   return pickedN === q.answer;
 }
 function applyAnswer(s, ok, inWeak) {
-  s.tries += 1;
+  s.tries += 1;dpAdvance(s,ok);
   if (ok) {
     s.correct += 1;
     if (inWeak) s.grad = true; /* 弱点攻略で正解したら卒業 */
@@ -737,7 +1202,7 @@ function matchFilter(subject, year, topic, filter, s, session) {
   if (filter.session && filter.session !== "all" && session !== filter.session) return false;
   if (filter.topic !== "all" && topic !== filter.topic) return false;
   switch (filter.mode) {
-    case "weak": return s.st === "weak";
+    case "weak": return inWeakPool(s);
     case "new": return s.tries === 0 && s.st !== "hidden";
     case "wrong": return s.lastResult === false && s.st !== "hidden";
     default: return s.st !== "hidden";
@@ -758,7 +1223,7 @@ function buildItemPool(filter, store) { /* 一問一答：アイテムidの配�
 }
 /* 弱点攻略プール: 1回以上間違えた or 弱点マーク、かつ未卒業、かつ非表示でないもの */
 function inWeakPool(s) {
-  return s.st !== "hidden" && !s.grad && (s.everWrong || s.st === "weak");
+  return s.st !== "hidden" && (s.dp===1||s.dp===2||(!s.grad&&(s.st==="weak"||s.dp===-1&&s.everWrong)));
 }
 function weakPoolEntries(store, subject) {
   const out = [];
@@ -989,7 +1454,7 @@ function eraOf(year) {
 function poolIdsFor(mode, filter) {
   return mode === "obo" ? buildItemPool(filter, store) : buildPool(filter, store);
 }
-function renderHome() {
+function renderHome() {dpHome();
   const st = computeStats(store);
   const ist = computeItemStats(store);
   const wp = weakPoolSummary(store);
@@ -1126,7 +1591,7 @@ function startFromTopic(topic) {
   if (pool.length === 0) { alert("対象がありません。条件を変えてください。"); return; }
   const kind = homeMode === "obo" ? "obo" : "choice";
   const t = homeMode === "obo" ? "i" : "q";
-  const queue = shuffle(pool).map(id => ({ t: t, id: id }));
+  const queue = dpQueue(shuffle(pool).map(id=>({t,id})),dpRead,f.mode==="all");
   startSession(queue, sessionLabel(kind, f), kind);
 }
 function sessionLabel(kind, f) {
@@ -1191,7 +1656,7 @@ $("btn-start-filtered").addEventListener("click", () => { startFromTopic("all");
 $("btn-weak-start").addEventListener("click", () => {
   const pool = weakPoolEntries(store, weakSubject);
   if (pool.length === 0) { alert("弱点プールは空です。"); return; }
-  startSession(shuffle(pool), weakSubject === "all" ? "弱点攻略" : "弱点攻略・" + weakSubject, "weak");
+  startSession(dpQueue(shuffle(pool),dpRead,false), weakSubject === "all" ? "弱点攻略" : "弱点攻略・" + weakSubject, "weak");
 });
 $("btn-random").addEventListener("click", () => {
   if (homeMode === "past") {
@@ -1203,7 +1668,7 @@ $("btn-random").addEventListener("click", () => {
   if (homeMode === "weak") {
     const pool = weakPoolEntries(store, weakSubject);
     if (pool.length === 0) { alert("弱点プールは空です。"); return; }
-    startSession(shuffle(pool), weakSubject === "all" ? "弱点攻略" : "弱点攻略・" + weakSubject, "weak");
+    startSession(dpQueue(shuffle(pool),dpRead,false), weakSubject === "all" ? "弱点攻略" : "弱点攻略・" + weakSubject, "weak");
     return;
   }
   /* ランダム出題は選択中の条件（科目・年度・区分・出題モード）を引き継ぐ */
@@ -1212,7 +1677,7 @@ $("btn-random").addEventListener("click", () => {
   const f = Object.assign({}, curFilter());
   const pool = poolIdsFor(homeMode, f);
   if (pool.length === 0) { alert("対象がありません。条件を変えてください。"); return; }
-  startSession(shuffle(pool).map(id => ({ t: t, id: id })),
+  startSession(dpQueue(shuffle(pool).map(id=>({t,id})),dpRead,f.mode==="all"),
     sessionLabel(kind, f) + "・ランダム", kind);
 });
 /* 前回の続きの残りキュー（不適の問題・肢を除外したもの） */
@@ -1283,9 +1748,11 @@ function renderExplanation(container, id) {
   if (ex.citation) {
     basis = (ex.basis_type === "判例" ? "根拠（判例）：" : "根拠：") + esc(ex.citation);
     if (ex.link) {
-      basis += "　<a href='" + esc(ex.link) + "' target='_blank' rel='noopener'>根拠を確認する</a>";
+      basis += "　<a href='" + esc(ex.link) + "' target='_blank' rel='noopener'>根拠資料</a>";
     }
   }
+  basis += '<div>'+dpLinks(ex.citation,[],ex.link)+'</div>';
+  if(!ex.citation&&ex.link)basis+="<a target='_blank' rel='noopener' href='"+esc(ex.link)+"'>根拠資料</a>";
   const confMark = ex.provisional_answer
     ? "<span class='small' style='color:#865008;font-weight:700;'>（公式正答を採用・" + esc(ex.provisional_answer) + "／仮完了）</span>"
     : ex.audit_batch
@@ -1450,7 +1917,7 @@ function onPick(n) {
     $("q-correct-line").textContent = "";
   } else if (ok) {
     res.innerHTML = "<span class='result-ok'>正解！</span>" +
-      (session.kind === "weak" ? " <span class='small muted'>弱点攻略から卒業しました</span>" : "");
+      (session.kind === "weak" ? " <span class='small muted'>正解を記録しました。段階はホームで確認できます</span>" : "");
     $("q-correct-line").textContent = "";
   } else {
     res.innerHTML = "<span class='result-ng'>不正解</span>";
@@ -1509,7 +1976,7 @@ function renderItem(it) {
   $("i-lawbadge").classList.toggle("hidden", it.law_check !== "要注記");
   $("i-invalidbadge").classList.toggle("hidden", it.law_check !== "不適");
   $("i-text").textContent = it.text;
-  const context = Object.prototype.hasOwnProperty.call(ITEM_CONTEXTS, it.id) ? ITEM_CONTEXTS[it.id] : "";
+  const context = dpContext(ITEM_CONTEXTS[it.id]);
   $("i-stem").textContent = context;
   $("i-stem-box").classList.toggle("hidden", !context);
   $("i-full-stem").textContent = parent ? parent.stem : "";
@@ -1548,7 +2015,7 @@ function onOx(pickedTrue) {
   const res = $("i-result");
   res.innerHTML = ok
     ? "<span class='result-ok'>正解！</span>" +
-      (session.kind === "weak" ? " <span class='small muted'>弱点攻略から卒業しました</span>" : "")
+      (session.kind === "weak" ? " <span class='small muted'>正解を記録しました。段階はホームで確認できます</span>" : "")
     : "<span class='result-ng'>不正解</span>";
   $("i-truth-line").textContent = "この記述は " + (it.t ? "○（正しい）" : "×（誤っている）") + " です。";
   const law = $("i-law-note");

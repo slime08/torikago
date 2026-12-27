@@ -53,7 +53,7 @@
 - ゲーム本体の ZIP は、そのゲーム専用ディレクトリに展開する。サイトのルートに無条件で展開しない。`public/` 全体を削除・置換しない。
 - 既存ゲームの URL は維持する。旧ルートを `public/games/` にまとめ直さない。
 - `PostNavi` と `訪問予約管理` はユーザー指示で掲載停止中。管理データに残すが、公開一覧・推薦・新着に復活させない。
-- `/gyosei/` と `/shiho-shoshi/` は検索除外対象。`noindex` を維持し、サイトマップ・作品一覧に追加しない。noindex はアクセス制御ではない。
+- `/gyosei/` は公開停止を維持し、作品一覧にも掲載しない。学習4本はWorksに掲載し、検索除外を維持する。noindex はアクセス制御ではない。
 - 実際のゲームスクリーンショットを使う。AI が想像で作ったプレイ画面を実画面として掲載しない。
 - 未確認のスマホ対応、公開日、ゲーム仕様、Steam URL、PV URL を断定しない。
 - 強制 push、リポジトリ初期化、履歴の書き換え、認証情報の収集・掲載をしない。明示的に公開を依頼されるまではローカル変更と検査で止める。
@@ -137,7 +137,7 @@ torikago_net/
 │   ├── games/
 │   │   └── sodate-taberu/        # Godot Web成果物一式
 │   ├── gyosei/index.html         # 非掲載・noindex
-│   ├── shiho-shoshi/index.html   # 非掲載・noindex
+│   ├── shiho-shoshi/index.html   # Works 学習・noindex
 │   ├── images/works/            # 12枚の既存WebP、今後の作品画像
 │   ├── favicon.svg
 │   ├── midopen-front.png         # 現案内役・隠しみどぺん

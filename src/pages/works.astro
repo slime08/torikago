@@ -2,16 +2,17 @@
 import Layout from '../layouts/Layout.astro';
 import { publicWorks } from '../data/works';
 const gameWorks = publicWorks.filter(w => w.category === 'game');
-const otherSections = [{category: 'webapp', title: 'Webアプリケーション'}, {category: 'tool', title: '開発ツール'}, {category: 'video', title: 'YouTube'}] as const;
+const otherSections = [{category: 'learning', title: '学習'}, {category: 'webapp', title: 'Webアプリケーション'}, {category: 'tool', title: '開発ツール'}, {category: 'video', title: 'YouTube'}] as const;
 ---
 
 <Layout
   title="Works"
-  description="トリカゴの制作物一覧。ブラウザゲーム、開発ツール、YouTube動画などを紹介します。"
+  description="トリカゴの制作物一覧。ブラウザゲーム、学習ドリル、開発ツール、YouTube動画などを紹介します。"
 >
   <div class="page-header">
     <h1 class="page-title">Works</h1>
     <p class="page-description">制作物一覧</p>
+    <nav class="jump" aria-label="制作物のカテゴリ"><a href="#browser-games">ブラウザゲーム</a>{otherSections.filter(s=>publicWorks.some(w=>w.category===s.category)).map(s=><a href={"#"+s.category}>{s.title}</a>)}</nav>
   </div>
 
   <section class="section" id="browser-games">
@@ -38,14 +39,14 @@ const otherSections = [{category: 'webapp', title: 'Webアプリケーション'
   {otherSections.map(section => {
     const items = publicWorks.filter(w => w.category === section.category);
     return items.length ? (
-      <section class="section">
+      <section class="section" id={section.category}>
         <h2 class="section-title">{section.title}</h2>
         <div class="card-grid">
           {items.map(w => (
             <a href={w.url} class="card" target={w.url.startsWith('https://') ? '_blank' : undefined} rel={w.url.startsWith('https://') ? 'noopener noreferrer' : undefined}>
               <h3 class="card-title">{w.title}</h3>
               <p class="card-description">{w.description}</p>
-              <span class="card-link">{section.category === 'video' ? 'チャンネルを見る' : section.category === 'tool' ? 'GitHub' : 'アプリを見る'} →</span>
+              <span class="card-link">{section.category === 'learning' ? '学習を始める' : section.category === 'video' ? 'チャンネルを見る' : section.category === 'tool' ? 'GitHub' : 'アプリを見る'} →</span>
             </a>
           ))}
         </div>
@@ -55,6 +56,13 @@ const otherSections = [{category: 'webapp', title: 'Webアプリケーション'
 </Layout>
 
 <style>
+  .section[id]{scroll-margin-top:6rem}
+  .jump{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center;margin-top:1rem}
+  .jump a{border:1px solid var(--color-border);border-radius:2em;padding:.55rem 1rem;font-size:.92rem;color:var(--color-primary-dark);font-weight:600}
+  .jump a:hover,.jump a:focus-visible{background:#e5f2ed}
+  #learning .card-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
+  #learning .card-link{color:#24523c}
+
   /* 注目の制作物 */
   .featured-grid {
     display: grid;

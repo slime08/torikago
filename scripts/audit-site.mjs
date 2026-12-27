@@ -34,3 +34,17 @@ const detectiveHtml=fs.readFileSync(path.join(root,'games/shopping-district-myst
 check(detectiveHtml.includes('href="https://torikago.net/games/shopping-district-mystery/"'),'Missing detective canonical');
 check(detectiveHtml.includes('href="/works/#browser-games"'),'Missing detective back link');
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}else console.log('PASS: site audit ('+checks+' checks)');
+
+const learningRoutes=['shiho-shoshi','security-drill','caremane','statistics-drill'];
+assertLearning();
+function assertLearning(){
+ const group=works.match(/<section[^>]+id="learning"[^>]*>([\s\S]*?)<\/section>/)?.[1]||'';
+ if(!group || /href="\/(gyosei|sharoshi)/.test(works))throw Error('Unexpected study publication');
+ for(const slug of learningRoutes){
+  const html=fs.readFileSync(path.join(root,slug,'index.html'),'utf8');
+  if(!group.includes('href="/'+slug+'/"')||!html.includes('/works/#learning')||!html.includes('noindex'))throw Error('Learning route '+slug);
+  if(slug==='statistics-drill'&&html.includes('\u7d71\u8a08\u691c\u5b9a'))throw Error('Unexpected title');
+  if(slug==='caremane'&&(/mane-c\.com|公開不可|公開候補版/.test(html)||!html.includes('originalPage(')))throw Error('Unexpected care source');
+ }
+ console.log('PASS: Works learning category');
+}
