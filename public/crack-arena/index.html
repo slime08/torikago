@@ -19,7 +19,7 @@ if(!document.querySelector('base[href]')&&location.pathname.endsWith('/crack-are
 <button id="full" type="button" hidden>全画面</button><div id="notice" role="status"></div><div id="lockStatus" role="status" aria-live="polite">Ctrl操作：全画面推奨</div>
 <div id="start"><h1>CRACK ARENA</h1><p id="message">準備ができたら開始してください。</p><button id="beginFull" type="button" hidden>全画面でゲーム開始（Ctrl対応）</button><button id="begin" type="button">通常画面で開始</button><p id="startHint">PC：Ctrlでしゃがむ場合は全画面で開始してください。許可を求められたら許可してください。非対応時はCキーを使用できます。</p></div>
 <div id="rotate"><h2>スマホを横向きにしてください</h2><p>横画面でプレイ・観戦できます。</p></div>
-<script src="index.js"></script>
+<script src="/runtime/godot-4.6-stable-c77120b3c7c94aea/index.js"></script>
 <script>
 'use strict';
 const canvas=document.getElementById('canvas'), frame=document.getElementById('frame');
@@ -155,7 +155,7 @@ fullButton.addEventListener('click',async()=>{
  catch(error){notice('全画面解除に失敗しました。Escを押してください。');console.warn(error);}
  finally{fullscreenChanged();if(started)canvas.focus({preventScroll:true});}
 });
-const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33082996,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const config={"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":30003204,"index.wasm":37686550},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 config.canvas=canvas;config.canvasResizePolicy=0;config.focusCanvas=true;
 const engine=new Engine(config);
 syncFullscreenUI();
@@ -170,7 +170,8 @@ async function startGame(useFullscreen){
  else if(!touchDevice)setLockStatus('Ctrl未保護：C推奨');
  msg.textContent='読み込み中…';
  try{
-  await engine.startGame({onProgress:(current,total)=>{if(total>0)msg.textContent='読み込み中… '+Math.floor(current/total*100)+'%';}});
+  Engine.load("/runtime/godot-4.6-stable-c77120b3c7c94aea/index",37686550);
+await engine.startGame({onProgress:(current,total)=>{if(total>0)msg.textContent='読み込み中… '+Math.floor(current/total*100)+'%';}});
   started=true;document.getElementById('start').style.display='none';fit();canvas.focus({preventScroll:true});
  }catch(error){
   releaseKeys();setLockStatus('Ctrl未保護：C推奨');
