@@ -23,7 +23,7 @@ export interface Work {
 export const works: Work[] = [
   {"id": "shiho-shoshi", "title": "司法書士ドリル", "category": "learning", "url": "/shiho-shoshi/", "description": "過去問を一問一答と本番形式で練習。条文を確認しながら苦手な論点を復習できます。", "visible": true, "status": "released", "tags": ["法律"]},
   {"id": "security-drill", "title": "情報セキュリティドリル", "category": "learning", "url": "/security-drill/", "description": "情報処理安全確保支援士と旧試験の問題を、年度・科目・分野から選べます。", "visible": true, "status": "released", "tags": ["情報処理"]},
-  {"id": "caremane", "title": "ケアマネドリル", "category": "learning", "url": "/caremane/", "description": "第24〜28回の問題冊子を見ながら本番形式で解答。選択肢ごとの解説を確認できます。", "visible": true, "status": "released", "tags": ["介護"]},
+  {"id": "caremane", "title": "ケアマネドリル", "category": "learning", "url": "/caremane/", "description": "第24〜28回の過去問を一問一答と本番形式で練習。選択肢ごとに解説を確認できます。", "visible": true, "status": "released", "tags": ["介護"]},
   {"id": "statistics-drill", "title": "統計ドリル", "category": "learning", "url": "/statistics-drill/", "description": "データの読み方から確率や推定まで。難易度を選び、図表や計算問題に取り組めます。", "visible": true, "status": "released", "tags": ["統計"]},
   {
     "id": "forklift",

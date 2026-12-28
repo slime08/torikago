@@ -44,7 +44,21 @@ function assertLearning(){
   const html=fs.readFileSync(path.join(root,slug,'index.html'),'utf8');
   if(!group.includes('href="/'+slug+'/"')||!html.includes('/works/#learning')||!html.includes('noindex'))throw Error('Learning route '+slug);
   if(slug==='statistics-drill'&&html.includes('\u7d71\u8a08\u691c\u5b9a'))throw Error('Unexpected title');
-  if(slug==='caremane'&&(/mane-c\.com|公開不可|公開候補版/.test(html)||!html.includes('originalPage(')))throw Error('Unexpected care source');
+  if(slug==='caremane'){
+   if(/mane-c\.com|公開不可|公開候補版|originalPage\(|"image":"pages\//.test(html)) throw Error('Unexpected care source');
+   if(!/<button data-hmode="obo" class="active">一問一答<\/button>/.test(html) || !html.includes('const ITEMS = QUESTIONS.flatMap'))
+    throw Error('Missing care drill items');
+   const questions=JSON.parse(html.match(/^const QUESTIONS = (\[.*\]);/m)[1]);
+   if(questions.length!==300 || new Set(questions.map(q=>q.id)).size!==300 ||
+      questions.filter(q=>q.law_check!=='不適').length!==298) throw Error('Unexpected care question count');
+   for(const q of questions){
+    if(!q.stem.endsWith('どれか。'+q.answer_count+'つ選べ。') || q.limbs.length!==5 ||
+       q.answers.length!==q.answer_count || !q.limbs.every((l,i)=>l.n===i+1 && l.text.trim() &&
+         l.correct===q.answers.includes(l.n)) || q.limbs.filter(l=>l.correct).length!==q.answer_count ||
+       ![q.source,q.solution].every(url=>new URL(url).hostname==='www.fukushi.metro.tokyo.lg.jp'))
+     throw Error('Invalid care question '+q.id);
+   }
+  }
  }
  console.log('PASS: Works learning category');
 }
