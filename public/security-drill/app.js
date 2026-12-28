@@ -54,16 +54,15 @@ function dpNow(stage){
 function dpPanel(rows,n,extra,launch){
  const root=document.getElementById('dp-stage');
  const prev=Array.from(root.querySelectorAll('select'),s=>s.value);
- root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong id="stage-rate"></strong></div><div style="font-size:13px;margin:5px 0">段階を押すと、その段階の問題だけを出題します。</div><div style="display:flex;gap:6px"></div><div id="stage-rows"></div><div id="stage-caption" style="font-size:13px;color:#475465"></div>';
+ root.innerHTML='<div class="m-head"><h2>学習状況</h2><div>進捗率 <strong id="stage-rate"></strong></div></div><div class="m-filters" id="stage-filters"></div><div class="m-hint">段階をタップして、その段階だけを出題</div><div id="stage-rows" aria-live="polite"></div><div id="stage-caption"></div><details><summary>段階の上がり方・集計対象</summary>初回正解で「覚えた」、続けて正解すると「完璧」です。要復習からは正解するたびに「不安あり」→「覚えた」→「完璧」と進みます。覚えた・完璧で間違えると不安あり、それ以外の誤答は要復習です。上の絞り込みは集計と段階別出題に反映します。非表示の問題は出題から除きます。</details>';
  const filters=['形式','科目'].map((title,i)=>{
   const s=document.createElement('select');
   s.id=i?'stage-subject':'stage-type';s.setAttribute('aria-label',title);
-  s.style.cssText='min-width:0;flex:1;width:0;padding:6px 3px;font-size:14px;color:#213854;background:white;border:1px solid #aabaca;border-radius:6px';
   s.add(new Option('全'+title,''));
   for(const v of new Set(rows.map(r=>r[i+2]).filter(Boolean)))s.add(new Option(v,v));
   if(s.length===2)s.value=s.options[1].value;
   if(prev[i]&&Array.from(s.options).some(o=>o.value===prev[i]))s.value=prev[i];
-  s.onchange=draw;root.children[2].append(s);return s
+  s.onchange=draw;root.children[1].append(s);return s
  });
  function draw(){
   const groups=Array.from({length:6},()=>({count:0,list:[]}));
@@ -73,7 +72,7 @@ function dpPanel(rows,n,extra,launch){
    const g=groups[stage===-1?5:stage||0];total++;g.count++;if(!hidden)g.list.push(entry)
   }
   const learned=groups[3].count+groups[4].count;
-  document.getElementById('stage-rate').textContent='進捗率 '+(total?(100*learned/total).toFixed(1)+'%':'―');
+  document.getElementById('stage-rate').textContent=(total?(100*learned/total).toFixed(1)+'%':'―');
   const box=document.getElementById('stage-rows');box.replaceChildren();
   const exclusions=[];
   for(const k of [4,3,2,1,0,5]){
@@ -82,8 +81,8 @@ function dpPanel(rows,n,extra,launch){
    const b=document.createElement('button');
    b.type='button';b.dataset.stage=k;b.disabled=!list.length;
    b.setAttribute('aria-label',name+' '+count+'件、'+(list.length?list.length+'件を出題':'出題対象なし'));
-   b.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;box-sizing:border-box;min-height:44px;margin:4px 0;padding:4px 6px;font-size:14px;text-align:left;color:#213854;border:1px solid #dae4ec;border-radius:8px;box-shadow:none;background:'+(list.length?'#f7fafc;cursor:pointer':'#fff;opacity:.68');
-   b.innerHTML=dpStageLabel(k)+'<span style="background:#e3eaf0;height:9px;border-radius:8px;overflow:hidden"><span style="display:block;background:'+dpStages[k][1]+';height:100%;width:'+(count*100/(total||1))+'%;min-width:'+(count?3:0)+'px"></span></span><b>'+count+'件'+(list.length?'  ›':'')+'</b>';
+   b.className='m-row';b.style.setProperty('--tone',dpStages[k][1]);
+   b.innerHTML=dpStageLabel(k)+'<span class="m-track"><i style="width:'+(100*count/(total||1))+'%;min-width:'+(count?3:0)+'px"></i></span><span class="m-count">'+count+'</span>';
    b.onclick=()=>{
     const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
     launch(a,[name+'のみ',...filters.map(s=>s.value)].filter(Boolean).join('・'))
@@ -141,7 +140,7 @@ function dpIHome(){
   for(const id of ['session','section','mode','topic'])$(id).value='all';
   options($('section'),[['all','全科目'],...[...new Set(Q.map(q=>q.section))].map(s=>[s,names[s]])]);pool=a;
   options($('number'),a.map(q=>[q.id,label(q.session)+' '+names[q.section]+' 問 '+q.number]));
-  $('number').dataset.stageTitle=title;show();$('number').scrollIntoView({block:'center'})
+  $('number').dataset.stageTitle=title;show();window.openSecurityQuestion?.()
  });
  $('stage-type').setAttribute('aria-label','試験区分');$('stage-subject').setAttribute('aria-label','実施回');
  $('stage-type').options[0].textContent='全区分';$('stage-subject').options[0].textContent='全実施回';
@@ -160,7 +159,7 @@ function dpIHome(){
   offset+=50;if(offset<records.length)details.append(more)
  }
  more.onclick=appendRows;details.ontoggle=()=>{if(details.open&&!offset)appendRows()};
- if(records.length)$('dp-stage').append(details);
+ if(records.length)$('dp-stage').append(details);
 
  if($('dpSave'))return;
  const d=$('dp-stage'),b=document.createElement('button'),f=document.createElement('input'),msg=document.createElement('p');
@@ -172,7 +171,7 @@ function dpIHome(){
    localStorage.setItem(key,JSON.stringify(x));location.reload()
   }catch(e){msg.textContent=e.message}
  };
- d.after(b,' 記録を読み込む ',f,msg)
+ const tools=document.createElement('div');tools.id='sec-files';tools.append(b,' 記録を読み込む ',f,msg);d.after(tools)
 }
 
 function history(){dpIHome();const attempts=Object.values(log).flatMap(x=>x.attempts||[]);$('history').textContent=[7,30,90,365].map(d=>`${d}日間：${attempts.filter(a=>Date.now()-a.time<=d*86400000).length}回`).join('　／　');$('stats').textContent=($('number').dataset.stageTitle?$('number').dataset.stageTitle+' ／ ':'')+`全${Q.length}問枠（暫定）・現在の条件 ${pool.length}問`}

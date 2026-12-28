@@ -44,7 +44,7 @@ const otherSections = [{category: 'learning', title: '学習'}, {category: 'weba
         <div class="card-grid">
           {items.map(w => (
             <a href={w.url} class="card" target={w.url.startsWith('https://') ? '_blank' : undefined} rel={w.url.startsWith('https://') ? 'noopener noreferrer' : undefined}>
-              <h3 class="card-title">{w.title}</h3>
+              <h3 class="card-title">{section.category === 'learning' && <img class="drill-icon" src={`/drill-ui/${w.id}.svg`} width="54" height="28" alt="" />}{w.title}</h3>
               <p class="card-description">{w.description}</p>
               <span class="card-link">{section.category === 'learning' ? '学習を始める' : section.category === 'video' ? 'チャンネルを見る' : section.category === 'tool' ? 'GitHub' : 'アプリを見る'} →</span>
             </a>
@@ -56,6 +56,8 @@ const otherSections = [{category: 'learning', title: '学習'}, {category: 'weba
 </Layout>
 
 <style>
+  #learning .card-title { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .drill-icon { flex:none; }
   .section[id]{scroll-margin-top:6rem}
   .jump{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center;margin-top:1rem}
   .jump a{border:1px solid var(--color-border);border-radius:2em;padding:.55rem 1rem;font-size:.92rem;color:var(--color-primary-dark);font-weight:600}

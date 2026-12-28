@@ -1,0 +1,120 @@
+.mastery{color:#223955;font-variant-numeric:tabular-nums}
+.m-head,.m-filters,.m-label,.m-badge{display:flex;align-items:center;gap:7px}
+.m-head{justify-content:space-between;font-size:13px}
+.m-head h2{margin:0;font-size:17px}
+.m-head strong{font-size:21px;color:#116a65}
+.m-filters{margin:7px 0 10px}
+.m-filters select{min-width:0;flex:1;font-size:14px;border:1px solid #d2dee7;border-radius:8px;background:#f6f9fc;color:#25425d;padding:6px 8px}
+.m-filters select+select{flex:1.6}
+button.m-row{display:grid;grid-template-columns:6em minmax(0,1fr) 2.7em 12px;align-items:center;gap:6px;font-size:14px;min-height:44px;border:0;border-radius:7px;padding:0 4px;background:white;text-align:left;touch-action:manipulation}
+button.m-row:disabled{opacity:1;color:#65758b}
+button.m-row:disabled .m-face{opacity:.7}
+button.m-row:not(:disabled)::after{content:"";width:7px;height:7px;border-right:2px solid var(--tone);border-top:2px solid var(--tone);transform:rotate(45deg)}
+button.m-row:not(:disabled):hover,button.m-row:not(:disabled):active{background:#eff6fb}
+button.m-row:focus-visible{outline:2px solid #147d89;outline-offset:1px}
+.m-hint{color:#146b73;font-weight:600;font-size:13px}
+#stage-excluded{font-size:12px;color:#596b81}
+.m-track{height:10px;background:#edf1f6;overflow:hidden;border-radius:8px}
+.m-track i{display:block;height:100%;background:var(--tone);border-radius:8px}
+.m-label,.m-badge{font-weight:600;white-space:nowrap}
+.m-face{width:22px;height:22px;flex:none;color:var(--tone)}
+.m-count{text-align:right;font-weight:700}
+#stage-caption,.mastery details{font-size:13px;color:#506177;margin-top:6px}
+.mastery summary{cursor:pointer;font-weight:600;color:#216457;padding:3px 0}
+#stage-pending{background:#fff3db;color:#794316;font-size:13px;padding:8px;border-radius:7px}
+/* Shared drill shell, based on the administrative law drill. */
+body.drills{font:16px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;background:color-mix(in srgb,var(--brand) 4%,#fcfdff);color:#1c2430;margin:0;padding:0 0 calc(68px + env(safe-area-inset-bottom))}
+.drills *{box-sizing:border-box}
+.drills [hidden],.drills .hidden{display:none!important}
+.drills main{width:100%;max-width:680px;margin:0 auto;padding:12px 12px 24px}
+.drills header{position:sticky;top:0;z-index:15;max-width:none;margin:0;padding:9px 14px;display:flex;gap:9px;align-items:center;flex-wrap:nowrap;background:var(--brand);box-shadow:none;color:white}
+.drills header .appname{font-size:17px;font-weight:700;margin:0;color:white;line-height:1.4}
+.drills header .pair{width:55px;height:30px;background:#fff;padding:2px 3px;border-radius:7px;flex:none}
+.drills header a.back{font-size:12px;white-space:nowrap;color:white;margin-left:auto;text-underline-offset:3px;text-decoration:underline}
+.drills header select#grade-select{background:white;color:var(--brand);width:76px;max-width:25vw;font-size:14px;margin:0;padding:4px 2px;min-height:32px}
+.drills header .countdown{font-size:13px;flex-shrink:0;margin-left:10px}
+@media(max-width:650px){.drills header .countdown{display:none}}
+@media(max-width:370px){.drills header{padding:9px 8px;gap:5px}.drills header .appname{font-size:14px}.drills header .pair{width:46px;height:27px}}
+.drills :is(.u-card,.panel,.card,#dp-stage){background:white;border:0;box-shadow:0 1px 3px rgba(20,30,50,.08);border-radius:12px;margin:0 0 12px;padding:14px 16px;min-width:0}
+.drills #dp-stage{line-height:1.6;font-size:16px;text-align:left;color:#223955}
+.drills #dp-stage h2{font-size:17px;margin:0}
+.drills #dp-stage .m-filters select{margin:0;min-height:36px;height:36px;max-width:none}
+.drills #dp-stage button.m-row{width:100%;margin:0;box-shadow:none;font-family:inherit;line-height:1.6;font-weight:400}
+.drills .m-head strong,.drills .m-hint,.drills .mastery summary{color:var(--brand)}
+.drills .m-head div{white-space:nowrap}
+.drills #stage-rows button .m-count{font-size:14px}
+.drills .m-row[data-stage="5"] .m-label{white-space:normal;font-size:11px}
+.drills .statrow{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+.drills .statrow>div{padding:0;text-align:right;flex:0 1 auto;background:none;border:0}
+.drills .statrow>div:first-child{text-align:left}
+.drills .statrow :is(.muted,small){font-size:13px;display:block;color:#52647a}
+.drills .statrow :is(.big,strong){font-weight:700;display:block;font-size:26px;color:#1c2430;line-height:1.6}
+.drills .bigbtns{display:flex;margin:0 0 12px;gap:10px}
+.drills .bigbtns button{flex:1;border:0;border-radius:12px;color:white;width:auto;margin:0;padding:18px 5px;font:700 17px/1.6 inherit;font-family:inherit;font-size:17px;line-height:1.6;font-weight:700;box-shadow:0 1px 3px #1432551a;background:var(--action)}
+.drills .bigbtns button:last-child{background:#d57222}
+.drills .bigbtns button:disabled{opacity:.4;box-shadow:none}
+.drills .modetabs,.drills .u-seg{display:flex;gap:0;border:1px solid #c9d2de;border-radius:10px;overflow:hidden;margin:0 0 12px;flex-wrap:nowrap}
+.drills :is(.modetabs,.u-seg)>button{flex:1;border:none;border-radius:0;padding:9px 2px;min-height:47px;font-size:14px;font-weight:400;background:white;width:auto;color:#1c2430;margin:0}
+.drills :is(.modetabs,.u-seg)>button.active{background:var(--brand);color:white;font-weight:700}
+.drills nav.u-tabs{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:center;gap:0;padding:0 0 env(safe-area-inset-bottom);border-top:1px solid #d5dce5;z-index:20}
+.drills nav.u-tabs button{flex:1;max-width:none;display:block;min-width:0;color:#52647a;border:0;border-radius:0;padding:10px 1px 8px;margin:0;background:white;font:inherit;font-size:12px;line-height:1.6;box-shadow:none}
+.drills nav.u-tabs button.active{color:var(--brand);font-weight:700}
+.drills nav.u-tabs svg{height:22px;width:22px;display:block;margin:0 auto 2px}
+.drills button{cursor:pointer}
+.drills button:disabled{cursor:default}
+.drills :focus-visible{outline:3px solid #0092bc;outline-offset:2px}
+.drills .u-meta{font-size:13px;margin-bottom:12px;color:#506177;overflow-wrap:anywhere}
+.drills .u-meta summary{font-weight:bold;color:var(--brand);cursor:pointer}
+.drills .u-meta .source-note{font-size:13px}
+.drills #home .filters,.drills .u-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.drills .filters label,.drills .u-options label,.drills .u-label{color:#52647a;font-size:13px;display:block}
+.drills .u-options select,.drills .filters select,.drills #number{display:block;width:100%;margin:5px 0 0;background:white;border:1px solid #c9d2de;border-radius:9px;padding:10px 7px;color:#1c2430;max-width:100%;font-size:16px}
+.drills .u-start,.drills #start,.drills #sec-begin,.drills #weak-go,.drills #exam-next{border:0;background:var(--brand);color:white;font-weight:bold;border-radius:10px;width:100%;padding:13px 6px;margin-top:10px}
+.drills #home .direct>button{width:100%}
+.drills #home .notice,.drills #warn,.drills .warn,.drills .development-warning{border:1px solid #eac47c;background:#fff8e8}
+.drills #practice #quiz .ox{display:flex;gap:10px}
+.drills #practice #quiz .ox button{font-size:24px;flex:1;min-width:0}
+.drills #quiz .stem,.drills #quiz .choice{overflow-wrap:anywhere}
+.drills #quiz .result{margin-top:12px}
+.drills #quiz .row{scroll-margin-top:60px}
+.drills #quiz .result a{overflow-wrap:anywhere}
+.drills .sec-panel{padding:0;border:0;background:none;margin:0}
+.drills .sec-panel section{border-radius:12px;margin:0 0 12px}
+.drills #choices button{flex:1;min-width:0}
+.drills #exercise{overflow-wrap:anywhere;scroll-margin-top:60px}
+.drills #exercise img{height:auto;max-width:100%}
+.drills #sec-files input{display:block;width:100%;margin-top:8px}
+.drills .sec-form .row button,.drills #sec-quit{flex:auto;margin:0}
+.drills .sec-form .row{margin-top:8px}
+.drills .sec-form h2,.drills .sec-panel h2{font-size:17px}
+.drills .sec-form #stats{font-size:13px;color:#52647a}
+.drills #sec-log button{display:block;width:100%;margin-top:6px;text-align:left}
+.drills #sec-question .session{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.drills #sec-quit{flex:0 0 auto}
+.drills #sec-question .session span{color:#52647a;font-size:13px}
+@media(max-width:360px){.drills .statrow :is(.muted,small),.drills nav.u-tabs button{font-size:11px}.drills .modetabs button,.drills .u-seg button{font-size:12px}.drills #dp-stage{padding:12px}.drills button.m-row{gap:3px}}
+.drills .sessbar{gap:9px}
+.drills .sessbar button:first-child{flex-shrink:0;white-space:nowrap}
+.drills #practice>.row{margin:0 0 8px}
+.drills #practice #quiz .ox button{font-size:32px;padding:6px 3px;min-height:75px;line-height:1}
+.drills #practice #quiz .ox .choice:first-child{color:#138055;border-color:#138055}
+.drills #practice #quiz .ox .choice:last-child{color:#c13232;border-color:#c13232}
+.drills #practice #quiz .choice:disabled{opacity:1}
+.drills #practice #quiz .ox .choice.sel{box-shadow:inset 0 0 0 3px #a6b5c0}
+.drills #quiz .answerdetail{margin:10px auto}
+.drills .u-label{margin:10px 0 5px}
+.drills .u-selection .u-label:first-child{margin-top:0}
+.drills #year{width:100%;font-size:16px}
+.drills .u-chips{display:flex;gap:6px;flex-wrap:wrap}
+.drills .u-chips button{width:auto;padding:6px 12px;border-radius:100px;border:1px solid #c9d2de;font-size:14px}
+.drills .u-chips button.active{color:white;background:var(--brand)}
+.drills .u-options label:has(#topic){grid-column:1/-1}
+.drills #sec-files{display:grid;gap:8px;overflow-wrap:anywhere}
+.drills #sec-files button{width:100%}
+.drills #sec-question #result{scroll-margin-top:60px}
+.drills #sec-question>section>.row:last-child button{flex:1}
+.drills #sec-question #next{background:var(--brand);color:white}
+.drills #stage-caption{line-height:1.4}
+.drills .mastery details{margin-top:4px}
+@media(max-width:420px){.drills .modetabs button,.drills .u-seg button{min-width:0;min-height:48px}.drills header .appname{font-size:16px}}
+@media(max-width:350px){.drills header .appname{font-size:14px}.drills header a.back{font-size:11px}.drills .u-seg>button{font-size:12px}}

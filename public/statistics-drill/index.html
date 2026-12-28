@@ -227,7 +227,7 @@ input:not([type=file]),textarea{font:inherit;border:1px solid #b6a18b;border-rad
 .chart-figure .chart text[fill="#fff"]{fill:#fff}.chart-figure .chart text[fill="#356b8c"]{fill:#356b8c}
 
 .exam-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.exam-grid button{padding:10px 1px;min-width:0;font-size:14px}.exam-grid .answered{background:#f0dfcc;color:#713b19}.exam-grid .current{outline:2px solid #88451b;outline-offset:-2px}#exam-time{font-variant-numeric:tabular-nums;color:#88451b}.limb.selected{background:#f5e3cf;border:2px solid #88451b}
-</style></head><body><header><span class="appname">統計ドリル</span><span class="countdown" id="grade-label"></span><span class="countdown">v0.6.16 試作版</span></header><main><div class="card"><label class="flabel" for="grade-select">難易度（学習記録は級別）</label><select id="grade-select"><option value="4">4級</option><option value="3">3級</option><option value="2">2級（初期版）</option></select><p class="muted">級の切替時はホームに戻ります。バックアップも級別です。</p></div><div id="save-warning" class="card hidden" role="alert"></div>
+</style><link rel="stylesheet" href="/drill-ui/layout.css"></head><body><header><span class="appname">統計ドリル</span><span class="countdown" id="grade-label"></span><span class="countdown">v0.6.16 試作版</span></header><main><div class="card"><label class="flabel" for="grade-select">難易度（学習記録は級別）</label><select id="grade-select"><option value="4">4級</option><option value="3">3級</option><option value="2">2級（初期版）</option></select><p class="muted">級の切替時はホームに戻ります。バックアップも級別です。</p></div><div id="save-warning" class="card hidden" role="alert"></div>
 <section id="view-home"><a href="/works/#learning" style="display:inline-block;font-weight:600;font-size:14px;color:#22634d;margin:4px 0 10px;text-decoration:underline">← Works の学習一覧</a><div class="card"><div class="statrow"><div><div class="muted">今日の解答</div><div class="big" id="today">0</div></div><div><div class="muted">総解答数</div><div class="big" id="total">0</div></div><div><div class="muted">弱点攻略の残り</div><div class="big" id="weakleft">0</div></div></div></div><div class="bigbtns"><button class="bigbtn rand" id="random">ランダム出題</button><button class="bigbtn cont" id="resume">前回の続き</button></div><div class="seg modetabs" id="modes"><button data-mode="i">一問一答</button><button data-mode="q">択一式</button><button data-mode="mock">模擬試験</button><button data-mode="weak">弱点攻略</button></div><div class="card"><button class="sub" id="open-lessons">基礎知識・公式集（32項目）</button><p class="muted">用語の意味・公式・例題・間違いやすい点を確認できます。</p></div><div id="dp-stage" style="margin:12px 0;padding:15px 18px;background:#fff;border:1px solid #dce5e2;border-radius:15px;color:#233942;font-size:15px;line-height:1.45;text-align:left"></div><div id="home-panel"></div><div class="card"><strong>収録問題</strong><div class="muted" id="bank-info"></div></div></section>
 <section id="view-lessons" class="hidden"><div class="sessbar"><button class="ghost" id="lesson-back" style="width:auto">← 問題へ戻る</button></div><div class="card"><strong>基礎知識・公式集</strong><p class="muted" id="lesson-info">4級の収録問題に対応する独自の学習補助です。公式出題範囲の完全な網羅ではありません。</p><label class="flabel" for="lesson-topic">分野</label><select id="lesson-topic"></select><label class="flabel" for="lesson-search">用語・公式を検索</label><input type="search" id="lesson-search" placeholder="例：中央値、割合"></div><div id="lesson-list"></div></section><section id="view-drill" class="hidden"><div class="sessbar"><button class="ghost" id="quit" style="width:auto;padding:6px 10px">← 中断する</button><span class="muted" id="progress"></span></div><div class="card" id="question"></div></section>
 <section id="view-exam" class="hidden"><div class="sessbar"><button id="exam-back" class="ghost" style="width:auto">← 中断・ホーム</button><strong id="exam-time" aria-live="off"></strong></div><div id="exam-body"></div></section><section id="view-special" class="hidden"><div class="card"><strong>計算・記述</strong><div class="seg" id="sp-modes"><button data-sp="数値入力">数値入力</button><button data-sp="複数選択">複数選択</button><button data-sp="記述式">記述式</button></div><p class="muted">数値・複数選択は自動採点。記述は答案を保存し、解答例と比較して自己採点します。</p><label class="flabel" for="sp-topic">分野</label><select id="sp-topic"></select><label class="flabel" for="sp-filter">出題条件</label><select id="sp-filter"><option value="all">標準</option><option value="new">未学習のみ</option><option value="wrong">間違えた</option><option value="weak">弱点のみ</option></select><p class="muted" id="sp-count" aria-live="polite"></p><button id="sp-start" class="primary">この条件で出題する</button></div><div id="sp-list"></div></section>
@@ -295,16 +295,15 @@ function dpNow(stage){
 function dpPanel(rows,n,extra,launch){
  const root=document.getElementById('dp-stage');
  const prev=Array.from(root.querySelectorAll('select'),s=>s.value);
- root.innerHTML='<div style="display:flex;justify-content:space-between"><strong>学習段階</strong><strong id="stage-rate"></strong></div><div style="font-size:13px;margin:5px 0">段階を押すと、その段階の問題だけを出題します。</div><div style="display:flex;gap:6px"></div><div id="stage-rows"></div><div id="stage-caption" style="font-size:13px;color:#475465"></div>';
+ root.innerHTML='<div class="m-head"><h2>学習状況</h2><div>進捗率 <strong id="stage-rate"></strong></div></div><div class="m-filters" id="stage-filters"></div><div class="m-hint">段階をタップして、その段階だけを出題</div><div id="stage-rows" aria-live="polite"></div><div id="stage-caption"></div><details><summary>段階の上がり方・集計対象</summary>初回正解で「覚えた」、続けて正解すると「完璧」です。要復習からは正解するたびに「不安あり」→「覚えた」→「完璧」と進みます。覚えた・完璧で間違えると不安あり、それ以外の誤答は要復習です。上の絞り込みは集計と段階別出題に反映します。非表示の問題は出題から除きます。</details>';
  const filters=['形式','科目'].map((title,i)=>{
   const s=document.createElement('select');
   s.id=i?'stage-subject':'stage-type';s.setAttribute('aria-label',title);
-  s.style.cssText='min-width:0;flex:1;width:0;padding:6px 3px;font-size:14px;color:#213854;background:white;border:1px solid #aabaca;border-radius:6px';
   s.add(new Option('全'+title,''));
   for(const v of new Set(rows.map(r=>r[i+2]).filter(Boolean)))s.add(new Option(v,v));
   if(s.length===2)s.value=s.options[1].value;
   if(prev[i]&&Array.from(s.options).some(o=>o.value===prev[i]))s.value=prev[i];
-  s.onchange=draw;root.children[2].append(s);return s
+  s.onchange=draw;root.children[1].append(s);return s
  });
  function draw(){
   const groups=Array.from({length:6},()=>({count:0,list:[]}));
@@ -314,7 +313,7 @@ function dpPanel(rows,n,extra,launch){
    const g=groups[stage===-1?5:stage||0];total++;g.count++;if(!hidden)g.list.push(entry)
   }
   const learned=groups[3].count+groups[4].count;
-  document.getElementById('stage-rate').textContent='進捗率 '+(total?(100*learned/total).toFixed(1)+'%':'―');
+  document.getElementById('stage-rate').textContent=(total?(100*learned/total).toFixed(1)+'%':'―');
   const box=document.getElementById('stage-rows');box.replaceChildren();
   const exclusions=[];
   for(const k of [4,3,2,1,0,5]){
@@ -323,8 +322,8 @@ function dpPanel(rows,n,extra,launch){
    const b=document.createElement('button');
    b.type='button';b.dataset.stage=k;b.disabled=!list.length;
    b.setAttribute('aria-label',name+' '+count+'件、'+(list.length?list.length+'件を出題':'出題対象なし'));
-   b.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;width:100%;box-sizing:border-box;min-height:44px;margin:4px 0;padding:4px 6px;font-size:14px;text-align:left;color:#213854;border:1px solid #dae4ec;border-radius:8px;box-shadow:none;background:'+(list.length?'#f7fafc;cursor:pointer':'#fff;opacity:.68');
-   b.innerHTML=dpStageLabel(k)+'<span style="background:#e3eaf0;height:9px;border-radius:8px;overflow:hidden"><span style="display:block;background:'+dpStages[k][1]+';height:100%;width:'+(count*100/(total||1))+'%;min-width:'+(count?3:0)+'px"></span></span><b>'+count+'件'+(list.length?'  ›':'')+'</b>';
+   b.className='m-row';b.style.setProperty('--tone',dpStages[k][1]);
+   b.innerHTML=dpStageLabel(k)+'<span class="m-track"><i style="width:'+(100*count/(total||1))+'%;min-width:'+(count?3:0)+'px"></i></span><span class="m-count">'+count+'</span>';
    b.onclick=()=>{
     const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
     launch(a,[name+'のみ',...filters.map(s=>s.value)].filter(Boolean).join('・'))
@@ -511,4 +510,4 @@ $('bank-info').textContent=G2?'2級・オリジナル初期問題'+Q.length+'問
 $('lesson-info').textContent=GRADE+'の収録問題に対応する独自の学習補助です。公式出題範囲の完全な網羅ではありません。';
 $('quality-info').textContent=G2?'2級初期版。模擬演習35問・90分・独自均等配点。出題範囲の網羅は未完了。':G3?'3級一次監査済み。 模擬演習30問・60分・独自均等配点。3級の記録は4級とは別に保存します。':'4級全444問の一次監査済み。独立監査未完了。模擬試験は30問・60分・独自均等配点。';
 $('official-link').href='https://www.toukei-kentei.jp/grade/grade'+GRADE[0]+'/';$('official-link').textContent='公式の'+GRADE+'試験概要';
-</script></body></html>
+</script><script src="/drill-ui/layout.js" data-kind="t" data-brand="#884419" data-icon="/drill-ui/statistics-drill.svg"></script></body></html>

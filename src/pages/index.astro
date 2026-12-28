@@ -58,7 +58,7 @@ import { featuredWorks, releaseNews } from '../data/works';
         <h2 class="section-title">新着情報</h2>
         <div class="news-list">
           {releaseNews.map(w => (
-            <div class="news-item"><span class="news-date">{w.publishedAt!.replace(/-/g, '.')}</span><p class="news-text">「<a href={w.url}>{w.title}</a>」を公開しました</p></div>
+            <div class="news-item"><span class="news-date">{w.publishedAt!.replace(/-/g, '.')}</span><p class="news-text">{w.category === 'learning' && <img width="46" height="24" style="display:inline-block;vertical-align:middle" src={`/drill-ui/${w.id}.svg`} alt="" />}「<a href={w.url}>{w.title}</a>」を公開しました</p></div>
           ))}
 
           <div class="news-item">
