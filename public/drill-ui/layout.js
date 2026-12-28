@@ -48,7 +48,7 @@ if(k==='j'||k==='m'||k==='t'){
   extra=btn('記述式',()=>training.click());extra.dataset.view='written';
  }
  if(k==='m'){
-  const note=one('.development-warning');tabs.after(note);
+  
   extra=btn('過去問',()=>{bar.querySelector('[data-view="home"]').click();tabs.querySelector('[data-hmode="past"]').click();id('panel-past').scrollIntoView({block:'center'})});
  }
  if(k==='t')home.append(id('open-lessons').parentElement);
