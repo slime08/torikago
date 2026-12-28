@@ -21,7 +21,7 @@ export interface Work {
 }
 // dateProvisional: 「そだてて、たべる。」の公開日は要確認。
 export const works: Work[] = [
-  {"id": "sharoshi", "title": "社労士ドリル", "category": "learning", "url": "/sharoshi/", "description": "社会保険労務士試験10年分の過去問を収録。一問一答、択一式、選択式で学び、苦手な問題を復習できます。", "visible": true, "status": "released", "tags": ["法律", "労働・社会保険"]},
+  {"id": "sharoshi", "title": "社労士ドリル", "publishedAt": "2026-12-28", "announce": true, "category": "learning", "url": "/sharoshi/", "description": "社会保険労務士試験10年分の過去問を収録。一問一答、択一式、選択式で学び、苦手な問題を復習できます。", "visible": true, "status": "released", "tags": ["法律", "労働・社会保険"]},
   {"id": "shiho-shoshi", "title": "司法書士ドリル", "category": "learning", "url": "/shiho-shoshi/", "description": "過去問を一問一答と本番形式で練習。条文を確認しながら苦手な論点を復習できます。", "visible": true, "status": "released", "tags": ["法律"]},
   {"id": "security-drill", "title": "情報セキュリティドリル", "category": "learning", "url": "/security-drill/", "description": "情報処理安全確保支援士と旧試験の問題を、年度・科目・分野から選べます。", "visible": true, "status": "released", "tags": ["情報処理"]},
   {"id": "caremane", "title": "ケアマネドリル", "category": "learning", "url": "/caremane/", "description": "第24〜28回の問題冊子を見ながら本番形式で解答。選択肢ごとの解説を確認できます。", "visible": true, "status": "released", "tags": ["介護"]},
