@@ -1500,6 +1500,20 @@ function loadStore() {
 function storageWarning(message) {
   const w=$("save-warning"); w.textContent=message; w.classList.toggle("hidden",!message);
 }
+function replaceStudy(next) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(next)); }
+  catch (err) {
+    alert("保存できなかったため、現在の学習記録は変更していません。");
+    return false;
+  }
+  store = next;
+  wbDraftDirty = false;
+  $("wb-form").replaceChildren();
+  storageReadError = false;
+  unreadableRaw = null;
+  storageWarning("");
+  return true;
+}
 function saveStore() {
   if(storageReadError){ storageWarning("既存の学習記録を読み込めません。元データを保護するため上書き保存を停止しています。バックアップを取ってください。"); return false; }
   try { localStorage.setItem(LS_KEY,JSON.stringify(store)); storageWarning(""); return true; }
@@ -2498,15 +2512,16 @@ $("file-import").addEventListener("change", e => {
       if (!confirm("現在の学習記録を、読み込んだバックアップで上書きします。よろしいですか？")) return;
       const migrated=migrateStore(s); /* v1形式でも読み替え */
       if(storageReadError) throw Error("元の保存データを保護中です。先に設定から元データをバックアップし、明示的に初期化してください。");
-      store=migrated;wbDraftDirty=false;$("wb-form").replaceChildren();
-      const persisted=saveStore();
-      alert(persisted ? "バックアップを読み込みました。" : "読み込みましたが端末への保存に失敗しました。バックアップを保持してください。");
-      renderHome();
-      show("home");
+      if (replaceStudy(migrated)) {
+        alert("バックアップを読み込みました。");
+        renderHome();
+        show("home");
+      }
     } catch (err) {
       alert("読み込みに失敗しました：" + err.message);
+    } finally {
+      e.target.value = "";
     }
-    e.target.value = "";
   };
   reader.readAsText(f);
 });
@@ -2514,10 +2529,7 @@ $("btn-reset").addEventListener("click", () => {
   if (!confirm("学習記録をすべて消去します。本当によろしいですか？")) return;
   if (!confirm("この操作は元に戻せません。バックアップは取りましたか？")) return;
   if(storageReadError && !confirm("読み込めない元データも削除します。元データのバックアップを取得済みですか？")) return;
-  store = defaultStore();wbDraftDirty=false;$("wb-form").replaceChildren();
-  storageReadError=false; unreadableRaw=null;
-  try { localStorage.removeItem(LS_KEY); } catch (e) {}
-  saveStore();
+  if (!replaceStudy(defaultStore())) return;
   renderHome();
   show("home");
 });
